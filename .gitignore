@@ -30,3 +30,6 @@ docs/sujet.pdf
 *.log
 !logs/debug.log
 !logs/erreurs.log
+
+# Réglages locaux de Claude Code
+.claude/settings.local.json
