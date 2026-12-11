@@ -3,11 +3,11 @@
 Objectif : tout terminé le **mardi 15/12 à midi** (rendu au plus tard le 15/12 à minuit d'après le sujet).
 
 ## Session 1 — ven. 11
-- [ ] Ibrahim : git init, dépôt GitHub `Ibrahim75cy/bujo` (public), structure des dossiers,
+- [x] Ibrahim : git init, dépôt GitHub `Ibrahim75cy/bujo` (public), structure des dossiers,
       pyproject.toml, requirements.txt, environment.yml, .flake8, .pydocstyle, .gitignore, CI,
       exceptions.py, journalisation.py + tests, CLAUDE.md, PLAN.md, README minimal
-- [ ] Yannis (après merge d'Ibrahim) : entree.py (ABC) + signifiants.py + tests
-- [ ] Nabil (après merge d'Ibrahim) : squelettes documentés de daily_log.py et monthly_log.py
+- [x] Yannis (après merge d'Ibrahim) : entree.py (ABC) + signifiants.py + tests
+- [x] Nabil (après merge d'Ibrahim) : squelettes documentés de daily_log.py et monthly_log.py
       (classes, attributs, ajout/retrait d'entrées) + premiers tests
 
 ## Session 2 — sam. 12

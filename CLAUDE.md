@@ -96,3 +96,8 @@ API déjà en place :
 - CI (`.github/workflows/ci.yml`) : flake8, pydocstyle, pytest --cov-fail-under=90.
 - Commandes locales (Windows) : `.venv/Scripts/python -m flake8 src tests`,
   `.venv/Scripts/python -m pydocstyle src tests`, `.venv/Scripts/python -m pytest --cov=bujo`.
+
+## Notes pratiques (session 1)
+- `gh` est installé dans `C:\Program Files\GitHub CLI` (ajouter au PATH dans Git Bash :
+  `export PATH="$PATH:/c/Program Files/GitHub CLI"`). Le jeton a le scope `workflow`.
+- Les PR ne déclenchent la CI que parce que `ci.yml` est sur `main` (c'est fait depuis la PR #1).
