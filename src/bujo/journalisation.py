@@ -69,7 +69,7 @@ def configurer_logs(
         setattr(handler, _MARQUEUR, True)
         logger.addHandler(handler)
 
-    logger.debug("Journalisation configurée dans %s", chemin.resolve())
+    logger.debug("Journalisation configurée dans %s", chemin)
     return logger
 
 
