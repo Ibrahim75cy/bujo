@@ -101,3 +101,15 @@ API déjà en place :
 - `gh` est installé dans `C:\Program Files\GitHub CLI` (ajouter au PATH dans Git Bash :
   `export PATH="$PATH:/c/Program Files/GitHub CLI"`). Le jeton a le scope `workflow`.
 - Les PR ne déclenchent la CI que parce que `ci.yml` est sur `main` (c'est fait depuis la PR #1).
+
+## Déroulement des sessions (décidé le 11/12)
+- Tout se fait sur le PC d'Ibrahim, dans Claude Code, avec les commits au nom du propriétaire du module.
+- Une session = UNE personne. L'utilisateur dit par ex. « Session 2, partie de Yannis » : ne faire
+  QUE la partie de cette personne (sa branche, ses commits, sa PR), puis s'arrêter.
+- Les sessions des différentes personnes ont lieu à des moments différents de la journée
+  (ex. Yannis le matin, Nabil l'après-midi, Ibrahim relit et merge le soir) : ne jamais enchaîner
+  les trois dans la même session.
+- La personne concernée est présente et relit chaque étape avant le commit.
+- Les dates de commit sont toujours les vraies : jamais d'antidatage, jamais de réécriture
+  d'historique.
+- PR : ouverte en fin de session ; mergée plus tard par un autre membre (relecture), CI verte.
