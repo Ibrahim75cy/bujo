@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  qualite:
+    name: PEP 8, docstrings et tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installation des dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: PEP 8 (flake8)
+        run: flake8 src tests
+
+      - name: Présence des docstrings (pydocstyle, convention Google)
+        run: pydocstyle src tests
+
+      - name: Tests unitaires et couverture (> 90 %)
+        run: pytest --cov=bujo --cov-report=term-missing --cov-fail-under=90
