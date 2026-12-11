@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bujo"
+version = "0.1.0"
+description = "Bibliothèque Python de Bullet Journal (projet ING1 CY Tech)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [
+    { name = "Ibrahim Fridjine" },
+    { name = "Yannis Leroy" },
+    { name = "Nabil Touat" },
+]
+# La bibliothèque n'utilise que la bibliothèque standard.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "pytest-cov==6.0.0",
+    "flake8==7.1.1",
+    "pydocstyle==6.3.0",
+    "sphinx==8.1.3",
+    "sphinxcontrib-mermaid==1.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["bujo"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+exclude_also = ["raise NotImplementedError", "if TYPE_CHECKING:"]
