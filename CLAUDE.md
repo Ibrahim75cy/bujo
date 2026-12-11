@@ -109,7 +109,9 @@ API déjà en place :
 - Les sessions des différentes personnes ont lieu à des moments différents de la journée
   (ex. Yannis le matin, Nabil l'après-midi, Ibrahim relit et merge le soir) : ne jamais enchaîner
   les trois dans la même session.
-- La personne concernée est présente et relit chaque étape avant le commit.
+- Ibrahim pilote TOUTES les sessions, pour toute l'équipe (même s'il est seul devant le PC).
+  Yannis et Nabil relisent leurs PR sur GitHub pour pouvoir expliquer leur code (exigé par le sujet).
+- Suivre le « Planning horaire » de PLAN.md.
 - Les dates de commit sont toujours les vraies : jamais d'antidatage, jamais de réécriture
   d'historique.
 - PR : ouverte en fin de session ; mergée plus tard par un autre membre (relecture), CI verte.

@@ -2,6 +2,28 @@
 
 Objectif : tout terminé le **mardi 15/12 à midi** (rendu au plus tard le 15/12 à minuit d'après le sujet).
 
+## Planning horaire (Ibrahim pilote toutes les sessions sur son PC)
+
+Une ligne = une conversation Claude Code neuve, sur Sonnet. Phrase à taper :
+« Lis CLAUDE.md et PLAN.md. Session N, partie de <Prénom>. »
+
+| Jour | Heure | Partie | Résultat attendu |
+|---|---|---|---|
+| Sam. 12 | ~10 h | Session 2, Yannis | PR : etats.py, tache.py, evenement.py, note.py, test 20 cas |
+| Sam. 12 | ~15 h | Session 2, Nabil | PR : daily_log / monthly_log complets |
+| Sam. 12 | ~20 h | Session 2, Ibrahim | relecture + merge des 2 PR, CI verte |
+| Dim. 13 | ~10 h | Session 3, Yannis | PR migration.py **mergée avant 14 h** |
+| Dim. 13 | ~14 h | Session 3, Nabil | PR journal.py (migrer, planifier, fatigue...) |
+| Dim. 13 | ~19 h | Session 3, Ibrahim | doc Sphinx + merge de la PR de Nabil |
+| Lun. 14 | ~10 h | Session 4, Nabil | PR affichage, JSON, recherche, index, collections |
+| Lun. 14 | ~15 h | Session 4, Yannis | PR tests complémentaires, couverture > 90 % |
+| Lun. 14 | ~19 h | Session 4, Ibrahim | demo.py, logs commités, README complet, merges |
+| Mar. 15 | ~9 h | Session 5, Ibrahim | audit vs sujet, corrections, install en env vierge |
+| Mar. 15 | ~11 h | Session 5, Yannis puis Nabil | petits commits de relecture |
+| Mar. 15 | avant 12 h | Session 5, Ibrahim | tag v1.0.0, release, envoi du lien au prof |
+
+Marge de sécurité : le mardi après-midi reste libre en cas de retard (rendu le 15 à minuit).
+
 ## Session 1 — ven. 11
 - [x] Ibrahim : git init, dépôt GitHub `Ibrahim75cy/bujo` (public), structure des dossiers,
       pyproject.toml, requirements.txt, environment.yml, .flake8, .pydocstyle, .gitignore, CI,
