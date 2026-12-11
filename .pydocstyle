@@ -1,0 +1,4 @@
+[pydocstyle]
+convention = google
+# Par défaut pydocstyle ignore les fichiers test_*.py : on les inclut (les tests ont aussi des docstrings).
+match = .*\.py
