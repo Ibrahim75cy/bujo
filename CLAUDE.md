@@ -114,4 +114,5 @@ API déjà en place :
 - Suivre le « Planning horaire » de PLAN.md.
 - Les dates de commit sont toujours les vraies : jamais d'antidatage, jamais de réécriture
   d'historique.
-- PR : ouverte en fin de session ; mergée plus tard par un autre membre (relecture), CI verte.
+- PR : ouverte en fin de session, relue (commentaire) puis mergée par la session suivante une fois
+  la CI verte ; les sessions du soir d'Ibrahim mergent leur propre PR après CI verte.
