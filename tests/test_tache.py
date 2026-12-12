@@ -69,7 +69,7 @@ def test_etat_en_lecture_seule(jour: date) -> None:
 
 
 def test_etat_initial_et_origine(jour: date) -> None:
-    """etat et origine_id peuvent être fournis (rechargement, migration)."""
+    """L'état et l'origine peuvent être fournis (rechargement, migration)."""
     tache = Tache("Lire", date_log=jour, etat=EtatTache.MIGREE, origine_id="abc")
     assert tache.etat is EtatTache.MIGREE
     assert tache.origine_id == "abc"
