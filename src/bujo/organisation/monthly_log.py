@@ -10,7 +10,7 @@ Un Monthly Log regroupe :
 
 import calendar
 import logging
-from datetime import date
+from datetime import date, time
 
 from bujo.entrees.entree import Entree
 from bujo.entrees.evenement import Evenement
@@ -240,6 +240,29 @@ class MonthlyLog:
     def taches_a_faire(self) -> list[Tache]:
         """Retourne les tâches du mois encore à faire (état ``A_FAIRE``)."""
         return filtrer_a_faire(self.taches())
+
+    # ------------------------------------------------------------------ calendrier
+    def evenements_par_jour(self) -> dict[date, list[Evenement]]:
+        """Construit la vue calendrier du mois : les événements regroupés par jour.
+
+        Les jours sont dans l'ordre chronologique et, dans un même jour, les
+        événements sans heure (toute la journée) viennent en premier, puis les
+        autres par heure croissante. Seuls les jours ayant au moins un événement
+        apparaissent.
+
+        Returns:
+            Dictionnaire ``{jour: [événements de ce jour]}``.
+        """
+
+        def cle(evenement: Evenement) -> tuple[date, bool, time]:
+            """Clé de tri : jour, puis « a une heure », puis heure."""
+            heure = evenement.heure
+            return evenement.date_evenement, heure is not None, heure or time.min
+
+        calendrier: dict[date, list[Evenement]] = {}
+        for evenement in sorted(self.evenements(), key=cle):
+            calendrier.setdefault(evenement.date_evenement, []).append(evenement)
+        return calendrier
 
     def __len__(self) -> int:
         """Retourne le nombre total d'entrées (mois + jours)."""
