@@ -10,11 +10,14 @@ Un Monthly Log regroupe :
 
 import calendar
 import logging
-from datetime import date
+from datetime import date, time
 
 from bujo.entrees.entree import Entree
+from bujo.entrees.evenement import Evenement
+from bujo.entrees.note import Note
+from bujo.entrees.tache import Tache
 from bujo.exceptions import DateInvalideError, EntreeIntrouvableError
-from bujo.organisation.daily_log import DailyLog
+from bujo.organisation.daily_log import E, DailyLog, filtrer_a_faire, filtrer_par_type
 
 logger = logging.getLogger(__name__)
 
@@ -206,6 +209,60 @@ class MonthlyLog:
         for daily_log in self.jours:
             resultat.extend(daily_log.entrees)
         return resultat
+
+    # ------------------------------------------------------------------ filtres
+    def entrees_de_type(self, classe: type[E]) -> list[E]:
+        """Retourne les entrées du mois (mois puis jours) d'un type donné.
+
+        Args:
+            classe: Classe voulue, par exemple ``Evenement``.
+
+        Returns:
+            Les entrées de ``toutes_les_entrees()`` qui sont des instances de ``classe``.
+
+        Raises:
+            TypeError: Si ``classe`` n'est pas une sous-classe d'``Entree``.
+        """
+        return filtrer_par_type(self.toutes_les_entrees(), classe)
+
+    def taches(self) -> list[Tache]:
+        """Retourne toutes les tâches du mois, quel que soit leur état."""
+        return self.entrees_de_type(Tache)
+
+    def evenements(self) -> list[Evenement]:
+        """Retourne tous les événements du mois."""
+        return self.entrees_de_type(Evenement)
+
+    def notes(self) -> list[Note]:
+        """Retourne toutes les notes du mois."""
+        return self.entrees_de_type(Note)
+
+    def taches_a_faire(self) -> list[Tache]:
+        """Retourne les tâches du mois encore à faire (état ``A_FAIRE``)."""
+        return filtrer_a_faire(self.taches())
+
+    # ------------------------------------------------------------------ calendrier
+    def evenements_par_jour(self) -> dict[date, list[Evenement]]:
+        """Construit la vue calendrier du mois : les événements regroupés par jour.
+
+        Les jours sont dans l'ordre chronologique et, dans un même jour, les
+        événements sans heure (toute la journée) viennent en premier, puis les
+        autres par heure croissante. Seuls les jours ayant au moins un événement
+        apparaissent.
+
+        Returns:
+            Dictionnaire ``{jour: [événements de ce jour]}``.
+        """
+
+        def cle(evenement: Evenement) -> tuple[date, bool, time]:
+            """Clé de tri : jour, puis « a une heure », puis heure."""
+            heure = evenement.heure
+            return evenement.date_evenement, heure is not None, heure or time.min
+
+        calendrier: dict[date, list[Evenement]] = {}
+        for evenement in sorted(self.evenements(), key=cle):
+            calendrier.setdefault(evenement.date_evenement, []).append(evenement)
+        return calendrier
 
     def __len__(self) -> int:
         """Retourne le nombre total d'entrées (mois + jours)."""

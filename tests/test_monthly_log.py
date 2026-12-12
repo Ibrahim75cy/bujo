@@ -1,10 +1,14 @@
 """Tests du Monthly Log."""
 
 from collections.abc import Callable
-from datetime import date
+from datetime import date, time
 
 import pytest
 
+from bujo.entrees.etats import EtatTache
+from bujo.entrees.evenement import Evenement
+from bujo.entrees.note import Note
+from bujo.entrees.tache import Tache
 from bujo.exceptions import DateInvalideError, EntreeIntrouvableError
 from bujo.organisation.daily_log import DailyLog
 from bujo.organisation.monthly_log import MonthlyLog
@@ -125,3 +129,84 @@ def test_toutes_les_entrees(decembre: MonthlyLog, fabrique_entree: Fabrique) -> 
 def test_repr(decembre: MonthlyLog) -> None:
     """La représentation contient le mois et l'année."""
     assert "12/2026" in repr(decembre)
+
+
+@pytest.fixture
+def mois_rempli(decembre: MonthlyLog) -> MonthlyLog:
+    """Décembre 2026 avec des entrées rattachées au mois et à deux jours."""
+    decembre.ajouter(Tache("Préparer Noël", date_log=date(2026, 12, 1)))
+    decembre.ajouter(Evenement("Vacances", date(2026, 12, 19)))
+    jour_14 = decembre.jour(date(2026, 12, 14))
+    jour_14.ajouter(Evenement("Soutenance", date(2026, 12, 14), time(14, 0)))
+    jour_14.ajouter(Tache("Imprimer le rapport", date_log=date(2026, 12, 14)))
+    jour_14.ajouter(Evenement("Révisions", date(2026, 12, 14), time(9, 30)))
+    jour_14.ajouter(Evenement("Journée projet", date(2026, 12, 14)))
+    jour_10 = decembre.jour(date(2026, 12, 10))
+    jour_10.ajouter(Note("Penser au badge", date_log=date(2026, 12, 10)))
+    jour_10.ajouter(Tache("Envoyer le lien", date_log=date(2026, 12, 10)))
+    return decembre
+
+
+def test_taches_du_mois(mois_rempli: MonthlyLog) -> None:
+    """Les tâches du mois puis celles des jours, dans l'ordre des jours."""
+    assert [t.nom for t in mois_rempli.taches()] == [
+        "Préparer Noël",
+        "Envoyer le lien",
+        "Imprimer le rapport",
+    ]
+
+
+def test_evenements_et_notes_du_mois(mois_rempli: MonthlyLog) -> None:
+    """Les filtres par type parcourent le mois et tous ses jours."""
+    assert len(mois_rempli.evenements()) == 4
+    assert [n.nom for n in mois_rempli.notes()] == ["Penser au badge"]
+    assert mois_rempli.entrees_de_type(Note) == mois_rempli.notes()
+
+
+def test_entrees_de_type_invalide(decembre: MonthlyLog) -> None:
+    """Un filtre sur un type qui n'est pas une entrée lève TypeError."""
+    with pytest.raises(TypeError):
+        decembre.entrees_de_type(dict)  # type: ignore[type-var]
+
+
+def test_filtres_sur_mois_vide(decembre: MonthlyLog) -> None:
+    """Un mois vide (même avec un Daily Log vide) renvoie des listes vides."""
+    decembre.jour(date(2026, 12, 3))
+    assert decembre.taches() == []
+    assert decembre.taches_a_faire() == []
+    assert decembre.evenements_par_jour() == {}
+
+
+def test_taches_a_faire_du_mois(mois_rempli: MonthlyLog) -> None:
+    """Les tâches qui ne sont plus à faire sont exclues, où qu'elles soient."""
+    noel, lien, rapport = mois_rempli.taches()
+    lien.terminer()
+    rapport.marquer_migree()
+    assert mois_rempli.taches_a_faire() == [noel]
+    assert all(t.etat is EtatTache.A_FAIRE for t in mois_rempli.taches_a_faire())
+
+
+def test_evenements_par_jour(mois_rempli: MonthlyLog) -> None:
+    """Vue calendrier : jours triés, journée entière d'abord puis par heure."""
+    calendrier = mois_rempli.evenements_par_jour()
+    assert list(calendrier) == [date(2026, 12, 14), date(2026, 12, 19)]
+    assert [e.nom for e in calendrier[date(2026, 12, 14)]] == [
+        "Journée projet",
+        "Révisions",
+        "Soutenance",
+    ]
+    assert [e.nom for e in calendrier[date(2026, 12, 19)]] == ["Vacances"]
+
+
+def test_evenements_par_jour_est_une_copie(mois_rempli: MonthlyLog) -> None:
+    """Modifier le calendrier retourné ne modifie pas le Monthly Log."""
+    calendrier = mois_rempli.evenements_par_jour()
+    calendrier.clear()
+    assert len(mois_rempli.evenements_par_jour()) == 2
+
+
+def test_evenement_retire_disparait_du_calendrier(mois_rempli: MonthlyLog) -> None:
+    """Un événement retiré du mois n'apparaît plus dans le calendrier."""
+    vacances = mois_rempli.evenements_par_jour()[date(2026, 12, 19)][0]
+    mois_rempli.retirer(vacances.id)
+    assert date(2026, 12, 19) not in mois_rempli.evenements_par_jour()
