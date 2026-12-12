@@ -12,11 +12,55 @@ identifiant :
 import logging
 from collections.abc import Iterator
 from datetime import date, datetime
+from typing import TypeVar
 
 from bujo.entrees.entree import Entree
+from bujo.entrees.etats import EtatTache
+from bujo.entrees.evenement import Evenement
+from bujo.entrees.note import Note
+from bujo.entrees.tache import Tache
 from bujo.exceptions import DateInvalideError, EntreeIntrouvableError
 
 logger = logging.getLogger(__name__)
+
+#: Type d'entrée demandé à un filtre (Tache, Evenement, Note...).
+E = TypeVar("E", bound=Entree)
+
+
+def filtrer_par_type(entrees: list[Entree], classe: type[E]) -> list[E]:
+    """Garde les entrées d'un type donné, dans leur ordre d'origine.
+
+    Fonction partagée par le Daily Log et le Monthly Log.
+
+    Args:
+        entrees: Entrées à filtrer.
+        classe: Classe voulue (une sous-classe d'``Entree``).
+
+    Returns:
+        Les entrées qui sont des instances de ``classe``.
+
+    Raises:
+        TypeError: Si ``classe`` n'est pas une sous-classe d'``Entree``.
+    """
+    if not isinstance(classe, type) or not issubclass(classe, Entree):
+        logger.error("Filtre demandé sur un type qui n'est pas une entrée : %r", classe)
+        raise TypeError(f"{classe!r} n'est pas un type d'entrée.")
+    return [entree for entree in entrees if isinstance(entree, classe)]
+
+
+def filtrer_a_faire(taches: list[Tache]) -> list[Tache]:
+    """Garde les tâches encore à faire.
+
+    On compare directement avec ``EtatTache.A_FAIRE`` : aucun ``if/elif`` sur
+    les états, conformément à la machine à états pilotée par une table.
+
+    Args:
+        taches: Tâches à filtrer.
+
+    Returns:
+        Les tâches dont l'état est ``EtatTache.A_FAIRE``.
+    """
+    return [tache for tache in taches if tache.etat is EtatTache.A_FAIRE]
 
 
 class DailyLog:
@@ -107,6 +151,37 @@ class DailyLog:
         del self._entrees[entree_id]
         logger.debug("Entrée %s retirée du Daily Log du %s", entree_id, self._date)
         return entree
+
+    # ------------------------------------------------------------------ filtres
+    def entrees_de_type(self, classe: type[E]) -> list[E]:
+        """Retourne les entrées du jour d'un type donné, dans l'ordre d'ajout.
+
+        Args:
+            classe: Classe voulue, par exemple ``Tache``.
+
+        Returns:
+            Les entrées du jour qui sont des instances de ``classe``.
+
+        Raises:
+            TypeError: Si ``classe`` n'est pas une sous-classe d'``Entree``.
+        """
+        return filtrer_par_type(self.entrees, classe)
+
+    def taches(self) -> list[Tache]:
+        """Retourne les tâches du jour, quel que soit leur état."""
+        return self.entrees_de_type(Tache)
+
+    def evenements(self) -> list[Evenement]:
+        """Retourne les événements du jour."""
+        return self.entrees_de_type(Evenement)
+
+    def notes(self) -> list[Note]:
+        """Retourne les notes du jour."""
+        return self.entrees_de_type(Note)
+
+    def taches_a_faire(self) -> list[Tache]:
+        """Retourne les tâches du jour encore à faire (état ``A_FAIRE``)."""
+        return filtrer_a_faire(self.taches())
 
     def __contains__(self, entree_id: object) -> bool:
         """Permet d'écrire ``identifiant in daily_log``.
