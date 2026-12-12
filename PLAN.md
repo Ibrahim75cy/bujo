@@ -4,8 +4,7 @@ Objectif : tout terminé le **mardi 15/12 à midi** (rendu au plus tard le 15/12
 
 ## Planning horaire (Ibrahim pilote toutes les sessions sur son PC)
 
-Une ligne = une conversation Claude Code neuve, sur Sonnet. Phrase à taper :
-« Lis CLAUDE.md et PLAN.md. Session N, partie de <Prénom>. »
+Une ligne = une session de travail d'une seule personne, sur sa propre branche.
 
 | Jour | Heure | Partie | Résultat attendu |
 |---|---|---|---|
@@ -27,7 +26,7 @@ Marge de sécurité : le mardi après-midi reste libre en cas de retard (rendu l
 ## Session 1 — ven. 11
 - [x] Ibrahim : git init, dépôt GitHub `Ibrahim75cy/bujo` (public), structure des dossiers,
       pyproject.toml, requirements.txt, environment.yml, .flake8, .pydocstyle, .gitignore, CI,
-      exceptions.py, journalisation.py + tests, CLAUDE.md, PLAN.md, README minimal
+      exceptions.py, journalisation.py + tests, PLAN.md, README minimal
 - [x] Yannis (après merge d'Ibrahim) : entree.py (ABC) + signifiants.py + tests
 - [x] Nabil (après merge d'Ibrahim) : squelettes documentés de daily_log.py et monthly_log.py
       (classes, attributs, ajout/retrait d'entrées) + premiers tests
