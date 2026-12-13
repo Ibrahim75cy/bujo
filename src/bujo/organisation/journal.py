@@ -25,7 +25,14 @@ from bujo.entrees.evenement import Evenement
 from bujo.entrees.note import Note
 from bujo.entrees.signifiants import Signifiant
 from bujo.entrees.tache import Tache
-from bujo.exceptions import EntreeIntrouvableError, TransitionInterditeError
+from bujo.entrees.migration import verifier_fatigue
+from bujo.exceptions import (
+    DateInvalideError,
+    EntreeIntrouvableError,
+    MigrationFatigueError,
+    MigrationInterditeError,
+    TransitionInterditeError,
+)
 from bujo.organisation.daily_log import DailyLog, filtrer_a_faire
 from bujo.organisation.monthly_log import MonthlyLog
 
@@ -340,3 +347,101 @@ class Journal:
         """
         taches = [e for e in self._index.values() if isinstance(e, Tache)]
         return sorted(filtrer_a_faire(taches), key=lambda tache: tache.date_log)
+
+    # ------------------------------------------------------------------ migration
+    def _tache_migrable(self, entree_id: str, operation: str) -> Tache:
+        """Retrouve une entrée et vérifie qu'elle peut être migrée ou planifiée.
+
+        Args:
+            entree_id: Identifiant de l'entrée.
+            operation: Nom de l'opération (« migrer » ou « planifier »), pour le message.
+
+        Returns:
+            La tâche correspondante.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+            MigrationInterditeError: Si l'entrée est une note ou un événement.
+        """
+        entree = self.trouver(entree_id)
+        if not isinstance(entree, Tache):
+            logger.error("Impossible de %s %s : ce n'est pas une tâche", operation, entree_id)
+            raise MigrationInterditeError(
+                f"Impossible de {operation} « {entree.nom} » : seules les tâches le peuvent."
+            )
+        return entree
+
+    def historique_migrations(self, entree_id: str) -> list[Tache]:
+        """Reconstruit la chaîne de migrations d'une tâche en suivant ``origine_id``.
+
+        Si un maillon a été supprimé du journal, la chaîne s'arrête proprement
+        à la dernière tâche encore présente.
+
+        Args:
+            entree_id: Identifiant de la tâche (n'importe quel maillon de la chaîne).
+
+        Returns:
+            Les tâches de la chaîne, de la plus ancienne à la tâche demandée.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+            TypeError: Si l'entrée n'est pas une tâche.
+        """
+        chaine = [self._tache(entree_id)]
+        while chaine[0].origine_id is not None:
+            precedente = self._index.get(chaine[0].origine_id)
+            if not isinstance(precedente, Tache):
+                logger.debug("Chaîne de %s coupée : maillon %s absent",
+                             entree_id, chaine[0].origine_id)
+                break
+            chaine.insert(0, precedente)
+        return chaine
+
+    def migrer(self, entree_id: str, vers_date: date) -> Tache:
+        """Migre une tâche vers un jour ultérieur.
+
+        L'ancienne tâche passe à l'état ``MIGREE`` et une nouvelle tâche (nouvel
+        identifiant, ``origine_id`` vers l'ancienne) est créée dans le Daily Log
+        de ``vers_date``. La fatigue de migration est vérifiée avant tout
+        changement : si la chaîne a déjà atteint ``max_migrations``, rien n'est
+        modifié.
+
+        Args:
+            entree_id: Identifiant de la tâche à migrer.
+            vers_date: Jour cible, strictement postérieur au jour de la tâche.
+
+        Returns:
+            La nouvelle tâche.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+            MigrationInterditeError: Si l'entrée est une note ou un événement.
+            DateInvalideError: Si ``vers_date`` n'est pas une date postérieure.
+            MigrationFatigueError: Si la tâche a déjà été migrée trop de fois.
+            TransitionInterditeError: Si la tâche n'est pas à faire.
+        """
+        ancienne = self._tache_migrable(entree_id, "migrer")
+        if not isinstance(vers_date, date) or vers_date <= ancienne.date_log:
+            logger.error("Migration de %s vers %r refusée : date non postérieure au %s",
+                         entree_id, vers_date, ancienne.date_log)
+            raise DateInvalideError(
+                f"La migration doit aller vers un jour après le {ancienne.date_log} "
+                f"(reçu : {vers_date!r})."
+            )
+        try:
+            verifier_fatigue(self.historique_migrations(entree_id), self._max_migrations)
+            ancienne.marquer_migree()
+        except (MigrationFatigueError, TransitionInterditeError) as erreur:
+            logger.error("Migration de %s refusée : %s", entree_id, erreur)
+            raise
+        nouvelle = Tache(
+            ancienne.nom,
+            ancienne.description,
+            vers_date,
+            ancienne.signifiants,
+            origine_id=ancienne.id,
+        )
+        self._ranger(nouvelle, self.daily_log(vers_date))
+        logger.info("Tâche migrée du %s au %s : %s (%s -> %s)",
+                    ancienne.date_log, vers_date, ancienne.nom, ancienne.id, nouvelle.id)
+        return nouvelle
