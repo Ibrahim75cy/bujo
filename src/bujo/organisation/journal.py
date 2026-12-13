@@ -445,3 +445,118 @@ class Journal:
         logger.info("Tâche migrée du %s au %s : %s (%s -> %s)",
                     ancienne.date_log, vers_date, ancienne.nom, ancienne.id, nouvelle.id)
         return nouvelle
+
+    def _migrer_plusieurs(self, taches: list[Tache], vers_date: date) -> list[Tache]:
+        """Migre une liste de tâches ; celles atteintes de fatigue restent en place.
+
+        Args:
+            taches: Tâches à migrer.
+            vers_date: Jour cible.
+
+        Returns:
+            Les nouvelles tâches créées.
+        """
+        nouvelles = []
+        for tache in taches:
+            try:
+                nouvelles.append(self.migrer(tache.id, vers_date))
+            except MigrationFatigueError:
+                logger.warning("Tâche %s laissée en place (fatigue de migration)", tache.id)
+        return nouvelles
+
+    def migrer_jour(self, de: date, vers: date) -> list[Tache]:
+        """Migre toutes les tâches à faire d'un jour vers un jour ultérieur.
+
+        Les tâches qui ont atteint le seuil de fatigue ne sont pas migrées :
+        elles restent à faire dans leur jour d'origine (un avertissement est
+        journalisé) et l'utilisateur doit les abandonner ou les planifier.
+
+        Args:
+            de: Jour de départ.
+            vers: Jour cible, strictement postérieur à ``de``.
+
+        Returns:
+            Les nouvelles tâches créées.
+
+        Raises:
+            DateInvalideError: Si ``vers`` n'est pas postérieur à ``de``.
+        """
+        if not isinstance(vers, date) or vers <= de:
+            logger.error("Migration du %s vers %r refusée", de, vers)
+            raise DateInvalideError(f"Le jour cible doit être après le {de} (reçu : {vers!r}).")
+        nouvelles = self._migrer_plusieurs(self.daily_log(de).taches_a_faire(), vers)
+        logger.info("%d tâche(s) migrée(s) du %s au %s", len(nouvelles), de, vers)
+        return nouvelles
+
+    def migrer_mois(self, annee: int, mois: int) -> list[Tache]:
+        """Migre les tâches à faire d'un mois vers le premier jour du mois suivant.
+
+        Comme pour :meth:`migrer_jour`, les tâches atteintes de fatigue restent
+        en place.
+
+        Args:
+            annee: Année du mois à clore.
+            mois: Numéro du mois à clore.
+
+        Returns:
+            Les nouvelles tâches créées.
+
+        Raises:
+            DateInvalideError: Si l'année ou le mois sont invalides.
+        """
+        monthly_log = self.monthly_log(annee, mois)
+        annee_suivante, mois_suivant = monthly_log.mois_suivant()
+        vers = date(annee_suivante, mois_suivant, 1)
+        nouvelles = self._migrer_plusieurs(monthly_log.taches_a_faire(), vers)
+        logger.info("%d tâche(s) migrée(s) de %02d/%s vers le %s",
+                    len(nouvelles), mois, annee, vers)
+        return nouvelles
+
+    # ------------------------------------------------------------------ Future Log
+    def planifier(self, entree_id: str, annee: int, mois: int) -> Tache:
+        """Planifie une tâche dans un mois futur (Future Log).
+
+        L'ancienne tâche passe à l'état ``PLANIFIEE`` et une nouvelle tâche
+        (``origine_id`` vers l'ancienne) est rangée dans le Monthly Log visé.
+        Planifier ne compte pas pour la fatigue de migration : c'est une décision
+        réfléchie, toujours possible même après ``max_migrations`` migrations.
+
+        Args:
+            entree_id: Identifiant de la tâche.
+            annee: Année du mois visé.
+            mois: Mois visé, strictement après le mois courant et celui de la tâche.
+
+        Returns:
+            La nouvelle tâche.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+            MigrationInterditeError: Si l'entrée est une note ou un événement.
+            DateInvalideError: Si le mois est invalide ou n'est pas dans le futur.
+            TransitionInterditeError: Si la tâche n'est pas à faire.
+        """
+        ancienne = self._tache_migrable(entree_id, "planifier")
+        aujourd_hui = date.today()
+        limite = max((aujourd_hui.year, aujourd_hui.month),
+                     (ancienne.date_log.year, ancienne.date_log.month))
+        if (annee, mois) <= limite:
+            logger.error("Planification de %s en %s/%s refusée : mois non futur",
+                         entree_id, mois, annee)
+            raise DateInvalideError(f"Le mois {mois}/{annee} n'est pas dans le futur.")
+        monthly_log = self.monthly_log(annee, mois)
+        try:
+            ancienne.marquer_planifiee()
+        except TransitionInterditeError as erreur:
+            logger.error("Planification de %s refusée : %s", entree_id, erreur)
+            raise
+        nouvelle = Tache(
+            ancienne.nom,
+            ancienne.description,
+            monthly_log.premier_jour,
+            ancienne.signifiants,
+            origine_id=ancienne.id,
+        )
+        self._ranger(nouvelle, monthly_log)
+        logger.info("Tâche planifiée en %02d/%s : %s (%s -> %s)",
+                    mois, annee, ancienne.nom, ancienne.id, nouvelle.id)
+        return nouvelle
