@@ -1,7 +1,7 @@
 """Tests du Journal : ajout, cycle de vie, migration, fatigue et planification."""
 
 import logging
-from datetime import date, time
+from datetime import date, time, timedelta
 
 import pytest
 
@@ -13,6 +13,8 @@ from bujo.entrees.tache import Tache
 from bujo.exceptions import (
     DateInvalideError,
     EntreeIntrouvableError,
+    MigrationFatigueError,
+    MigrationInterditeError,
     NomVideError,
     TransitionInterditeError,
 )
@@ -254,3 +256,185 @@ def test_taches_en_cours(journal: Journal) -> None:
     journal.ajouter_note("Pas une tâche", jour=MARDI)
     journal.terminer(terminee.id)
     assert journal.taches_en_cours() == [ancienne, recente]
+
+
+# ---------------------------------------------------------------------- migration
+def migrer_n_fois(journal: Journal, tache: Tache, fois: int) -> Tache:
+    """Migre une tâche plusieurs fois de suite, d'un jour à l'autre.
+
+    Args:
+        journal: Journal qui contient la tâche.
+        tache: Tâche de départ.
+        fois: Nombre de migrations à effectuer.
+
+    Returns:
+        La dernière tâche de la chaîne.
+    """
+    for _ in range(fois):
+        tache = journal.migrer(tache.id, tache.date_log + timedelta(days=1))
+    return tache
+
+
+def test_migrer(journal: Journal) -> None:
+    """Migrer crée une nouvelle tâche liée à l'ancienne, qui passe à MIGREE."""
+    ancienne = journal.ajouter_tache("Réviser", "chap. 3", LUNDI, [Signifiant.PRIORITE])
+    nouvelle = journal.migrer(ancienne.id, MARDI)
+    assert ancienne.etat is EtatTache.MIGREE
+    assert ancienne.symbole() == ">"
+    assert nouvelle.etat is EtatTache.A_FAIRE
+    assert nouvelle.id != ancienne.id
+    assert nouvelle.origine_id == ancienne.id
+    assert (nouvelle.nom, nouvelle.description) == ("Réviser", "chap. 3")
+    assert nouvelle.signifiants == ancienne.signifiants
+    assert nouvelle.date_log == MARDI
+    assert nouvelle.id in journal.daily_log(MARDI)
+    assert ancienne.id in journal.daily_log(LUNDI)
+    assert journal.taches_en_cours() == [nouvelle]
+
+
+def test_migrer_vers_le_mois_suivant(journal: Journal) -> None:
+    """Une migration peut changer de mois : le Monthly Log cible est créé."""
+    tache = journal.ajouter_tache("Bilan", jour=date(2026, 12, 31))
+    nouvelle = journal.migrer(tache.id, date(2027, 1, 2))
+    assert nouvelle.id in journal.daily_log(date(2027, 1, 2))
+    assert len(journal.monthly_logs) == 2
+
+
+def test_migrer_journalise_en_info(journal: Journal, caplog: pytest.LogCaptureFixture) -> None:
+    """Une migration réussie est journalisée au niveau INFO.
+
+    Args:
+        journal: Journal vide.
+        caplog: Capture des logs de pytest.
+    """
+    tache = journal.ajouter_tache("Courses", jour=LUNDI)
+    with caplog.at_level(logging.INFO, logger="bujo.organisation.journal"):
+        journal.migrer(tache.id, MARDI)
+    assert "Tâche migrée" in caplog.text
+
+
+@pytest.mark.parametrize("vers", [LUNDI, LUNDI - timedelta(days=1), "2026-12-15", None])
+def test_migrer_date_invalide(journal: Journal, vers: object) -> None:
+    """Une date cible égale, antérieure ou qui n'est pas une date est refusée.
+
+    Args:
+        journal: Journal vide.
+        vers: Valeur de date cible invalide.
+    """
+    tache = journal.ajouter_tache("Tâche", jour=LUNDI)
+    with pytest.raises(DateInvalideError):
+        journal.migrer(tache.id, vers)  # type: ignore[arg-type]
+    assert tache.etat is EtatTache.A_FAIRE
+    assert len(journal) == 1
+
+
+def test_migrer_note_ou_evenement(journal: Journal) -> None:
+    """Migrer une note ou un événement lève MigrationInterditeError."""
+    note = journal.ajouter_note("Note", jour=LUNDI)
+    evenement = journal.ajouter_evenement("Concert", LUNDI)
+    for entree in (note, evenement):
+        with pytest.raises(MigrationInterditeError):
+            journal.migrer(entree.id, MARDI)
+    assert len(journal) == 2
+
+
+def test_migrer_tache_terminee(journal: Journal) -> None:
+    """Une tâche terminée ne peut pas être migrée et aucune copie n'est créée."""
+    tache = journal.ajouter_tache("Faite", jour=LUNDI)
+    journal.terminer(tache.id)
+    with pytest.raises(TransitionInterditeError):
+        journal.migrer(tache.id, MARDI)
+    assert len(journal) == 1
+
+
+def test_migrer_inconnu(journal: Journal) -> None:
+    """Migrer un identifiant inconnu lève EntreeIntrouvableError."""
+    with pytest.raises(EntreeIntrouvableError):
+        journal.migrer("inconnu", MARDI)
+
+
+# ---------------------------------------------------------------------- historique
+def test_historique_tache_jamais_migree(journal: Journal) -> None:
+    """L'historique d'une tâche jamais migrée ne contient qu'elle-même."""
+    tache = journal.ajouter_tache("Seule", jour=LUNDI)
+    assert journal.historique_migrations(tache.id) == [tache]
+
+
+def test_historique_de_la_plus_ancienne_a_la_plus_recente(journal: Journal) -> None:
+    """L'historique remonte toute la chaîne, dans l'ordre chronologique."""
+    t1 = journal.ajouter_tache("Chaîne", jour=LUNDI)
+    t2 = journal.migrer(t1.id, MARDI)
+    t3 = journal.migrer(t2.id, MERCREDI)
+    assert journal.historique_migrations(t3.id) == [t1, t2, t3]
+    assert journal.historique_migrations(t2.id) == [t1, t2]
+
+
+def test_historique_maillon_supprime(journal: Journal) -> None:
+    """Si un maillon a été supprimé, l'historique s'arrête proprement après lui."""
+    t1 = journal.ajouter_tache("Chaîne", jour=LUNDI)
+    t2 = journal.migrer(t1.id, MARDI)
+    t3 = journal.migrer(t2.id, MERCREDI)
+    journal.supprimer(t2.id)
+    assert journal.historique_migrations(t3.id) == [t3]
+
+
+def test_historique_d_une_note(journal: Journal) -> None:
+    """L'historique n'a de sens que pour une tâche."""
+    note = journal.ajouter_note("Note", jour=LUNDI)
+    with pytest.raises(TypeError):
+        journal.historique_migrations(note.id)
+
+
+# ---------------------------------------------------------------------- fatigue
+def test_fatigue_seuil_par_defaut(journal: Journal) -> None:
+    """Trois migrations passent, la quatrième est refusée sans rien modifier."""
+    tache = journal.ajouter_tache("Appeler la banque", jour=LUNDI)
+    derniere = migrer_n_fois(journal, tache, 3)
+    with pytest.raises(MigrationFatigueError) as info:
+        journal.migrer(derniere.id, derniere.date_log + timedelta(days=1))
+    assert info.value.nb_migrations == 3
+    assert derniere.etat is EtatTache.A_FAIRE
+    assert len(journal) == 4
+
+
+def test_fatigue_journalisee_en_error(journal: Journal, caplog: pytest.LogCaptureFixture) -> None:
+    """Le refus pour fatigue est journalisé au niveau ERROR.
+
+    Args:
+        journal: Journal vide.
+        caplog: Capture des logs de pytest.
+    """
+    derniere = migrer_n_fois(journal, journal.ajouter_tache("T", jour=LUNDI), 3)
+    with caplog.at_level(logging.ERROR, logger="bujo.organisation.journal"):
+        with pytest.raises(MigrationFatigueError):
+            journal.migrer(derniere.id, derniere.date_log + timedelta(days=1))
+    assert "refusée" in caplog.text
+
+
+def test_abandon_possible_apres_fatigue(journal: Journal) -> None:
+    """Une tâche « fatiguée » peut toujours être abandonnée."""
+    derniere = migrer_n_fois(journal, journal.ajouter_tache("T", jour=LUNDI), 3)
+    journal.abandonner(derniere.id)
+    assert derniere.etat is EtatTache.ABANDONNEE
+
+
+@pytest.mark.parametrize("seuil", [1, 5])
+def test_fatigue_seuil_personnalise(seuil: int) -> None:
+    """Le seuil choisi à la création du Journal est respecté.
+
+    Args:
+        seuil: Nombre maximal de migrations.
+    """
+    journal = Journal(max_migrations=seuil)
+    derniere = migrer_n_fois(journal, journal.ajouter_tache("T", jour=LUNDI), seuil)
+    with pytest.raises(MigrationFatigueError):
+        journal.migrer(derniere.id, derniere.date_log + timedelta(days=1))
+
+
+def test_maillon_supprime_remet_la_fatigue_a_zero(journal: Journal) -> None:
+    """Supprimer un maillon coupe la chaîne : les migrations d'avant ne comptent plus."""
+    t1 = journal.ajouter_tache("T", jour=LUNDI)
+    t3 = migrer_n_fois(journal, t1, 2)
+    journal.supprimer(t3.origine_id)  # type: ignore[arg-type]
+    t4 = journal.migrer(t3.id, t3.date_log + timedelta(days=1))
+    assert journal.historique_migrations(t4.id) == [t3, t4]
