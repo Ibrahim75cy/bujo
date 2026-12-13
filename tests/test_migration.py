@@ -119,3 +119,12 @@ def test_seuil_invalide(seuil: int) -> None:
     """Un seuil inférieur à 1 lève ValueError, même pour une chaîne vide."""
     with pytest.raises(ValueError, match="au moins 1"):
         verifier_fatigue([], seuil)
+
+
+def test_export_depuis_entrees() -> None:
+    """Les fonctions de fatigue sont exposées par le package bujo.entrees."""
+    import bujo.entrees as entrees
+
+    assert entrees.compter_migrations is compter_migrations
+    assert entrees.verifier_fatigue is verifier_fatigue
+    assert {"compter_migrations", "verifier_fatigue"} <= set(entrees.__all__)
