@@ -31,3 +31,6 @@ docs/sujet.pdf
 !logs/debug.log
 !logs/erreurs.log
 
+
+# Fichiers générés au build de la documentation
+docs/_genere/
