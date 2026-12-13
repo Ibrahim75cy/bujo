@@ -1,0 +1,246 @@
+"""Journal : le point d'entrée de la bibliothèque bujo.
+
+Le Journal regroupe tous les Monthly Logs (créés à la demande) et tient un
+index ``{identifiant: entrée}`` qui permet de retrouver n'importe quelle entrée
+en temps constant, sans parcourir tous les jours. C'est aussi lui qui orchestre
+les opérations qui touchent plusieurs logs : migrer une tâche d'un jour à un
+autre, la planifier dans un mois futur (Future Log), etc.
+
+Exemple::
+
+    from datetime import date
+    from bujo.organisation.journal import Journal
+
+    journal = Journal()
+    tache = journal.ajouter_tache("Réviser le partiel", jour=date(2026, 12, 13))
+    journal.migrer(tache.id, date(2026, 12, 14))
+"""
+
+import logging
+from collections.abc import Iterable
+from datetime import date, time
+
+from bujo.entrees.entree import Entree
+from bujo.entrees.evenement import Evenement
+from bujo.entrees.note import Note
+from bujo.entrees.signifiants import Signifiant
+from bujo.entrees.tache import Tache
+from bujo.exceptions import EntreeIntrouvableError
+from bujo.organisation.daily_log import DailyLog
+from bujo.organisation.monthly_log import MonthlyLog
+
+logger = logging.getLogger(__name__)
+
+# Un emplacement est l'endroit où une entrée est rangée : un jour ou un mois.
+Emplacement = DailyLog | MonthlyLog
+
+
+class Journal:
+    """Bullet Journal complet : Monthly Logs, Daily Logs et index des entrées.
+
+    Attributes:
+        max_migrations: Nombre maximal de migrations d'une même tâche avant que
+            le Journal ne refuse de la migrer encore (fatigue de migration).
+        monthly_logs: Monthly Logs existants, triés par date.
+    """
+
+    def __init__(self, max_migrations: int = 3) -> None:
+        """Crée un Journal vide.
+
+        Args:
+            max_migrations: Seuil de la fatigue de migration (au moins 1).
+
+        Raises:
+            ValueError: Si ``max_migrations`` est inférieur à 1.
+        """
+        if max_migrations < 1:
+            logger.error("Seuil de migrations invalide : %s", max_migrations)
+            raise ValueError(
+                f"max_migrations doit être au moins 1 (reçu : {max_migrations})."
+            )
+        self._max_migrations: int = max_migrations
+        self._mois: dict[tuple[int, int], MonthlyLog] = {}
+        self._index: dict[str, Entree] = {}
+        self._emplacements: dict[str, Emplacement] = {}
+
+    # ------------------------------------------------------------------ propriétés
+    @property
+    def max_migrations(self) -> int:
+        """Seuil de la fatigue de migration (lecture seule)."""
+        return self._max_migrations
+
+    @property
+    def monthly_logs(self) -> list[MonthlyLog]:
+        """Monthly Logs existants, triés par date."""
+        return [self._mois[cle] for cle in sorted(self._mois)]
+
+    # ------------------------------------------------------------------ logs à la demande
+    def monthly_log(self, annee: int, mois: int) -> MonthlyLog:
+        """Retourne le Monthly Log d'un mois, en le créant s'il n'existe pas.
+
+        Args:
+            annee: Année du mois.
+            mois: Numéro du mois (1 à 12).
+
+        Returns:
+            Le Monthly Log de ce mois.
+
+        Raises:
+            DateInvalideError: Si l'année ou le mois sont invalides.
+        """
+        cle = (annee, mois)
+        if cle not in self._mois:
+            self._mois[cle] = MonthlyLog(annee, mois)
+            logger.debug("Monthly Log %02d/%s créé", mois, annee)
+        return self._mois[cle]
+
+    def daily_log(self, jour: date) -> DailyLog:
+        """Retourne le Daily Log d'un jour, en créant son mois et sa page si besoin.
+
+        Args:
+            jour: Jour voulu.
+
+        Returns:
+            Le Daily Log de ce jour.
+        """
+        return self.monthly_log(jour.year, jour.month).jour(jour)
+
+    # ------------------------------------------------------------------ ajout et recherche
+    def _ranger(self, entree: Entree, emplacement: Emplacement) -> None:
+        """Range une entrée dans un jour ou un mois et l'enregistre dans l'index.
+
+        Args:
+            entree: Entrée à ranger.
+            emplacement: Daily Log ou Monthly Log qui accueille l'entrée.
+        """
+        emplacement.ajouter(entree)
+        self._index[entree.id] = entree
+        self._emplacements[entree.id] = emplacement
+
+    def ajouter_tache(
+        self,
+        nom: str,
+        description: str = "",
+        jour: date | None = None,
+        signifiants: Iterable[Signifiant] | None = None,
+    ) -> Tache:
+        """Crée une tâche à faire et l'ajoute au Daily Log du jour voulu.
+
+        Args:
+            nom: Nom de la tâche.
+            description: Description libre.
+            jour: Jour du log (aujourd'hui par défaut).
+            signifiants: Signifiants initiaux (priorité, idée).
+
+        Returns:
+            La tâche créée.
+
+        Raises:
+            NomVideError: Si le nom est vide.
+            DateInvalideError: Si ``jour`` n'est pas une date.
+        """
+        tache = Tache(nom, description, jour, signifiants)
+        self._ranger(tache, self.daily_log(tache.date_log))
+        logger.info("Tâche ajoutée le %s : %s (%s)", tache.date_log, tache.nom, tache.id)
+        return tache
+
+    def ajouter_evenement(
+        self,
+        nom: str,
+        jour: date | None = None,
+        heure: time | None = None,
+        description: str = "",
+        signifiants: Iterable[Signifiant] | None = None,
+    ) -> Evenement:
+        """Crée un événement et l'ajoute au Daily Log du jour où il a lieu.
+
+        Args:
+            nom: Nom de l'événement.
+            jour: Jour de l'événement (aujourd'hui par défaut).
+            heure: Heure de l'événement (optionnelle).
+            description: Description libre.
+            signifiants: Signifiants initiaux.
+
+        Returns:
+            L'événement créé.
+
+        Raises:
+            NomVideError: Si le nom est vide.
+            DateInvalideError: Si ``jour`` ou ``heure`` sont invalides.
+        """
+        evenement = Evenement(
+            nom, jour if jour is not None else date.today(), heure, description, signifiants
+        )
+        self._ranger(evenement, self.daily_log(evenement.date_log))
+        logger.info("Événement ajouté le %s : %s (%s)",
+                    evenement.date_log, evenement.nom, evenement.id)
+        return evenement
+
+    def ajouter_note(
+        self,
+        nom: str,
+        description: str = "",
+        jour: date | None = None,
+        signifiants: Iterable[Signifiant] | None = None,
+    ) -> Note:
+        """Crée une note et l'ajoute au Daily Log du jour voulu.
+
+        Args:
+            nom: Texte de la note.
+            description: Description libre.
+            jour: Jour du log (aujourd'hui par défaut).
+            signifiants: Signifiants initiaux.
+
+        Returns:
+            La note créée.
+
+        Raises:
+            NomVideError: Si le nom est vide.
+            DateInvalideError: Si ``jour`` n'est pas une date.
+        """
+        note = Note(nom, description, jour, signifiants)
+        self._ranger(note, self.daily_log(note.date_log))
+        logger.info("Note ajoutée le %s : %s (%s)", note.date_log, note.nom, note.id)
+        return note
+
+    def trouver(self, entree_id: str) -> Entree:
+        """Retrouve une entrée par son identifiant, en temps constant.
+
+        Args:
+            entree_id: Identifiant de l'entrée.
+
+        Returns:
+            L'entrée correspondante.
+
+        Raises:
+            EntreeIntrouvableError: Si aucune entrée du journal n'a cet identifiant.
+        """
+        try:
+            return self._index[entree_id]
+        except KeyError:
+            logger.error("Entrée introuvable : %s", entree_id)
+            raise EntreeIntrouvableError(entree_id) from None
+
+    @property
+    def entrees(self) -> list[Entree]:
+        """Toutes les entrées du journal, dans l'ordre d'ajout (copie)."""
+        return list(self._index.values())
+
+    def __contains__(self, entree_id: object) -> bool:
+        """Indique si une entrée de cet identifiant est dans le journal.
+
+        Args:
+            entree_id: Identifiant testé.
+
+        Returns:
+            ``True`` si l'identifiant est connu.
+        """
+        return entree_id in self._index
+
+    def __len__(self) -> int:
+        """Retourne le nombre total d'entrées du journal."""
+        return len(self._index)
+
+    def __repr__(self) -> str:
+        """Retourne une représentation utile au débogage."""
+        return f"Journal({len(self)} entrée(s), {len(self._mois)} mois)"
