@@ -36,3 +36,6 @@ jobs:
 
       - name: Tests unitaires et couverture (> 90 %)
         run: pytest --cov=bujo --cov-report=term-missing --cov-fail-under=90
+
+      - name: Documentation (Sphinx, avertissements = erreurs)
+        run: sphinx-build -W -b html docs docs/_build/html
