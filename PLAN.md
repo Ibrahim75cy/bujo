@@ -38,12 +38,12 @@ Marge de sécurité : le mardi après-midi reste libre en cas de retard (rendu l
 - [x] Ibrahim : relecture et merge des PR, ajustement CI si besoin, API publique dans `__init__.py`
 
 ## Session 3 — dim. 13
-- [ ] Yannis (EN PREMIER, mergé avant Journal.migrer) : entrees/migration.py
+- [x] Yannis (EN PREMIER, mergé avant Journal.migrer) : entrees/migration.py
       (compter_migrations, verifier_fatigue) + tests
-- [ ] Nabil : journal.py (ajouter, terminer, supprimer, trouver, taches_en_cours, migrer,
+- [x] Nabil : journal.py (ajouter, terminer, supprimer, trouver, taches_en_cours, migrer,
       migrer_jour, migrer_mois, planifier, abandonner, historique_migrations, max_migrations)
       en appelant verifier_fatigue + tests (cas nominaux ET d'erreur)
-- [ ] Ibrahim : docs Sphinx (autodoc, napoleon, mermaid), page « Choix de conception » avec le
+- [x] Ibrahim : docs Sphinx (autodoc, napoleon, mermaid), page « Choix de conception » avec le
       diagramme généré
 
 ## Session 4 — lun. 14
