@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # Sur main uniquement pour les push : les branches de travail sont
+  # testées via leur PR, ce qui évite deux exécutions identiques.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
