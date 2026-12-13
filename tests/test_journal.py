@@ -438,3 +438,151 @@ def test_maillon_supprime_remet_la_fatigue_a_zero(journal: Journal) -> None:
     journal.supprimer(t3.origine_id)  # type: ignore[arg-type]
     t4 = journal.migrer(t3.id, t3.date_log + timedelta(days=1))
     assert journal.historique_migrations(t4.id) == [t3, t4]
+
+
+# ---------------------------------------------------------------------- migrer_jour / mois
+def test_migrer_jour(journal: Journal) -> None:
+    """Seules les tâches à faire du jour sont migrées vers le jour cible."""
+    a_faire = journal.ajouter_tache("À faire", jour=LUNDI)
+    faite = journal.ajouter_tache("Faite", jour=LUNDI)
+    journal.ajouter_note("Note", jour=LUNDI)
+    journal.terminer(faite.id)
+    nouvelles = journal.migrer_jour(LUNDI, MERCREDI)
+    assert [t.origine_id for t in nouvelles] == [a_faire.id]
+    assert a_faire.etat is EtatTache.MIGREE
+    assert faite.etat is EtatTache.TERMINEE
+    assert journal.daily_log(MERCREDI).taches_a_faire() == nouvelles
+
+
+def test_migrer_jour_vide(journal: Journal) -> None:
+    """Migrer un jour sans tâche ne crée rien."""
+    assert journal.migrer_jour(LUNDI, MARDI) == []
+
+
+@pytest.mark.parametrize("vers", [LUNDI, LUNDI - timedelta(days=3), "demain"])
+def test_migrer_jour_date_invalide(journal: Journal, vers: object) -> None:
+    """Le jour cible doit être une date postérieure au jour de départ.
+
+    Args:
+        journal: Journal vide.
+        vers: Jour cible invalide.
+    """
+    journal.ajouter_tache("T", jour=LUNDI)
+    with pytest.raises(DateInvalideError):
+        journal.migrer_jour(LUNDI, vers)  # type: ignore[arg-type]
+
+
+def test_migrer_jour_laisse_les_taches_fatiguees() -> None:
+    """Une tâche fatiguée reste en place, les autres sont migrées."""
+    journal = Journal(max_migrations=1)
+    fatiguee = journal.migrer(journal.ajouter_tache("Vieille", jour=LUNDI).id, MARDI)
+    fraiche = journal.ajouter_tache("Fraîche", jour=MARDI)
+    nouvelles = journal.migrer_jour(MARDI, MERCREDI)
+    assert [t.origine_id for t in nouvelles] == [fraiche.id]
+    assert fatiguee.etat is EtatTache.A_FAIRE
+
+
+def test_migrer_mois(journal: Journal) -> None:
+    """Les tâches à faire du mois vont au premier jour du mois suivant."""
+    t1 = journal.ajouter_tache("Début", jour=date(2026, 12, 1))
+    t2 = journal.ajouter_tache("Fin", jour=date(2026, 12, 31))
+    journal.ajouter_tache("Hors du mois", jour=date(2027, 1, 5))
+    nouvelles = journal.migrer_mois(2026, 12)
+    assert [t.origine_id for t in nouvelles] == [t1.id, t2.id]
+    assert all(t.date_log == date(2027, 1, 1) for t in nouvelles)
+    assert (t1.etat, t2.etat) == (EtatTache.MIGREE, EtatTache.MIGREE)
+
+
+def test_migrer_mois_invalide(journal: Journal) -> None:
+    """Un mois invalide lève DateInvalideError."""
+    with pytest.raises(DateInvalideError):
+        journal.migrer_mois(2026, 0)
+
+
+# ---------------------------------------------------------------------- planification
+def mois_futur() -> tuple[int, int]:
+    """Retourne un mois postérieur à la fois à aujourd'hui et à décembre 2026.
+
+    Returns:
+        Le couple (année, mois) du mois suivant le plus tardif des deux.
+    """
+    aujourd_hui = date.today()
+    annee, mois = max((aujourd_hui.year, aujourd_hui.month), (2026, 12))
+    return (annee + 1, 1) if mois == 12 else (annee, mois + 1)
+
+
+def test_planifier(journal: Journal) -> None:
+    """Planifier range une copie dans le Monthly Log visé, l'ancienne passe à PLANIFIEE."""
+    annee, mois = mois_futur()
+    ancienne = journal.ajouter_tache("Vacances", "réserver", LUNDI, [Signifiant.IDEE])
+    nouvelle = journal.planifier(ancienne.id, annee, mois)
+    assert ancienne.etat is EtatTache.PLANIFIEE
+    assert ancienne.symbole() == "<"
+    assert nouvelle.origine_id == ancienne.id
+    assert nouvelle.signifiants == ancienne.signifiants
+    assert nouvelle.date_log == date(annee, mois, 1)
+    assert journal.monthly_log(annee, mois).entrees == [nouvelle]
+    assert journal.trouver(nouvelle.id) is nouvelle
+
+
+def test_planifier_possible_apres_fatigue(journal: Journal) -> None:
+    """Une tâche fatiguée peut toujours être planifiée."""
+    derniere = migrer_n_fois(journal, journal.ajouter_tache("T", jour=LUNDI), 3)
+    annee, mois = mois_futur()
+    nouvelle = journal.planifier(derniere.id, annee, mois)
+    assert derniere.etat is EtatTache.PLANIFIEE
+    assert nouvelle.etat is EtatTache.A_FAIRE
+
+
+def test_planifier_ne_compte_pas_pour_la_fatigue() -> None:
+    """Après une planification, la tâche reste migrable même avec un seuil de 1."""
+    journal = Journal(max_migrations=1)
+    annee, mois = mois_futur()
+    planifiee = journal.planifier(journal.ajouter_tache("T", jour=LUNDI).id, annee, mois)
+    migree = journal.migrer(planifiee.id, planifiee.date_log + timedelta(days=1))
+    assert len(journal.historique_migrations(migree.id)) == 3
+
+
+def test_planifier_mois_passe_ou_courant(journal: Journal) -> None:
+    """Le mois de la tâche, un mois passé ou le mois courant sont refusés."""
+    tache = journal.ajouter_tache("T", jour=LUNDI)
+    aujourd_hui = date.today()
+    for annee, mois in [(2026, 12), (2026, 1), (aujourd_hui.year, aujourd_hui.month)]:
+        with pytest.raises(DateInvalideError):
+            journal.planifier(tache.id, annee, mois)
+    assert tache.etat is EtatTache.A_FAIRE
+
+
+def test_planifier_mois_invalide(journal: Journal) -> None:
+    """Un mois hors bornes est refusé et la tâche n'est pas modifiée."""
+    tache = journal.ajouter_tache("T", jour=LUNDI)
+    with pytest.raises(DateInvalideError):
+        journal.planifier(tache.id, 9999, 13)
+    assert tache.etat is EtatTache.A_FAIRE
+
+
+def test_planifier_note_ou_evenement(journal: Journal) -> None:
+    """Planifier une note ou un événement lève MigrationInterditeError."""
+    annee, mois = mois_futur()
+    for entree in (journal.ajouter_note("N", jour=LUNDI),
+                   journal.ajouter_evenement("E", LUNDI)):
+        with pytest.raises(MigrationInterditeError):
+            journal.planifier(entree.id, annee, mois)
+
+
+def test_planifier_tache_terminee(journal: Journal) -> None:
+    """Une tâche terminée ne peut pas être planifiée."""
+    tache = journal.ajouter_tache("T", jour=LUNDI)
+    journal.terminer(tache.id)
+    annee, mois = mois_futur()
+    with pytest.raises(TransitionInterditeError):
+        journal.planifier(tache.id, annee, mois)
+    assert len(journal) == 1
+
+
+def test_migrer_mois_inclut_les_taches_planifiees(journal: Journal) -> None:
+    """Les tâches planifiées dans un mois sont migrées avec lui si elles restent à faire."""
+    annee, mois = mois_futur()
+    planifiee = journal.planifier(journal.ajouter_tache("T", jour=LUNDI).id, annee, mois)
+    nouvelles = journal.migrer_mois(annee, mois)
+    assert [t.origine_id for t in nouvelles] == [planifiee.id]
