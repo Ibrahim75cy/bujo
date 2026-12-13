@@ -25,8 +25,8 @@ from bujo.entrees.evenement import Evenement
 from bujo.entrees.note import Note
 from bujo.entrees.signifiants import Signifiant
 from bujo.entrees.tache import Tache
-from bujo.exceptions import EntreeIntrouvableError
-from bujo.organisation.daily_log import DailyLog
+from bujo.exceptions import EntreeIntrouvableError, TransitionInterditeError
+from bujo.organisation.daily_log import DailyLog, filtrer_a_faire
 from bujo.organisation.monthly_log import MonthlyLog
 
 logger = logging.getLogger(__name__)
@@ -244,3 +244,99 @@ class Journal:
     def __repr__(self) -> str:
         """Retourne une représentation utile au débogage."""
         return f"Journal({len(self)} entrée(s), {len(self._mois)} mois)"
+
+    # ------------------------------------------------------------------ cycle de vie
+    def _tache(self, entree_id: str) -> Tache:
+        """Retrouve une entrée et vérifie que c'est une tâche.
+
+        Args:
+            entree_id: Identifiant de l'entrée.
+
+        Returns:
+            La tâche correspondante.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+            TypeError: Si l'entrée n'est pas une tâche.
+        """
+        entree = self.trouver(entree_id)
+        if not isinstance(entree, Tache):
+            logger.error("L'entrée %s n'est pas une tâche", entree_id)
+            raise TypeError(f"L'entrée {entree_id} n'est pas une tâche.")
+        return entree
+
+    def terminer(self, entree_id: str) -> Tache:
+        """Marque une tâche comme terminée.
+
+        Args:
+            entree_id: Identifiant de la tâche.
+
+        Returns:
+            La tâche terminée.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+            TypeError: Si l'entrée n'est pas une tâche.
+            TransitionInterditeError: Si la tâche n'est pas à faire.
+        """
+        tache = self._tache(entree_id)
+        try:
+            tache.terminer()
+        except TransitionInterditeError as erreur:
+            logger.error("Impossible de terminer %s : %s", entree_id, erreur)
+            raise
+        logger.info("Tâche terminée : %s (%s)", tache.nom, tache.id)
+        return tache
+
+    def abandonner(self, entree_id: str) -> Tache:
+        """Abandonne une tâche ; c'est toujours possible tant qu'elle est à faire.
+
+        Args:
+            entree_id: Identifiant de la tâche.
+
+        Returns:
+            La tâche abandonnée.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+            TypeError: Si l'entrée n'est pas une tâche.
+            TransitionInterditeError: Si la tâche n'est pas à faire.
+        """
+        tache = self._tache(entree_id)
+        try:
+            tache.abandonner()
+        except TransitionInterditeError as erreur:
+            logger.error("Impossible d'abandonner %s : %s", entree_id, erreur)
+            raise
+        logger.info("Tâche abandonnée : %s (%s)", tache.nom, tache.id)
+        return tache
+
+    def supprimer(self, entree_id: str) -> Entree:
+        """Supprime une entrée de son log et de l'index.
+
+        Supprimer une tâche migrée coupe sa chaîne de migrations :
+        :meth:`historique_migrations` s'arrête alors à ce maillon manquant.
+
+        Args:
+            entree_id: Identifiant de l'entrée.
+
+        Returns:
+            L'entrée supprimée.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+        """
+        entree = self.trouver(entree_id)
+        self._emplacements.pop(entree_id).retirer(entree_id)
+        del self._index[entree_id]
+        logger.info("Entrée supprimée : %s (%s)", entree.nom, entree_id)
+        return entree
+
+    def taches_en_cours(self) -> list[Tache]:
+        """Retourne les tâches encore à faire, de la plus ancienne à la plus récente.
+
+        Returns:
+            Les tâches à l'état ``A_FAIRE``, triées par date de log.
+        """
+        taches = [e for e in self._index.values() if isinstance(e, Tache)]
+        return sorted(filtrer_a_faire(taches), key=lambda tache: tache.date_log)
