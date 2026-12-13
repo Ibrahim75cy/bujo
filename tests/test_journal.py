@@ -14,6 +14,7 @@ from bujo.exceptions import (
     DateInvalideError,
     EntreeIntrouvableError,
     NomVideError,
+    TransitionInterditeError,
 )
 from bujo.organisation.journal import Journal
 
@@ -170,3 +171,86 @@ def test_ajout_journalise_en_info(journal: Journal, caplog: pytest.LogCaptureFix
         journal.ajouter_tache("Courses", jour=LUNDI)
     assert "Courses" in caplog.text
     assert caplog.records[-1].levelno == logging.INFO
+
+
+# ---------------------------------------------------------------------- cycle de vie
+def test_terminer(journal: Journal) -> None:
+    """Terminer une tâche à faire la passe à TERMINEE."""
+    tache = journal.ajouter_tache("Rendre le TP", jour=LUNDI)
+    assert journal.terminer(tache.id) is tache
+    assert tache.etat is EtatTache.TERMINEE
+
+
+def test_terminer_deux_fois(journal: Journal, caplog: pytest.LogCaptureFixture) -> None:
+    """Terminer une tâche déjà terminée est refusé et journalisé en ERROR.
+
+    Args:
+        journal: Journal vide.
+        caplog: Capture des logs de pytest.
+    """
+    tache = journal.ajouter_tache("Rendre le TP", jour=LUNDI)
+    journal.terminer(tache.id)
+    with caplog.at_level(logging.ERROR, logger="bujo.organisation.journal"):
+        with pytest.raises(TransitionInterditeError):
+            journal.terminer(tache.id)
+    assert "Impossible de terminer" in caplog.text
+
+
+def test_abandonner(journal: Journal) -> None:
+    """Abandonner une tâche la passe à ABANDONNEE."""
+    tache = journal.ajouter_tache("Ranger la cave", jour=LUNDI)
+    journal.abandonner(tache.id)
+    assert tache.etat is EtatTache.ABANDONNEE
+
+
+def test_abandonner_tache_terminee(journal: Journal) -> None:
+    """On ne peut pas abandonner une tâche déjà terminée."""
+    tache = journal.ajouter_tache("Ranger la cave", jour=LUNDI)
+    journal.terminer(tache.id)
+    with pytest.raises(TransitionInterditeError):
+        journal.abandonner(tache.id)
+
+
+@pytest.mark.parametrize("methode", ["terminer", "abandonner"])
+def test_cycle_de_vie_sur_une_note(journal: Journal, methode: str) -> None:
+    """Terminer ou abandonner une note lève TypeError.
+
+    Args:
+        journal: Journal vide.
+        methode: Nom de la méthode du Journal appelée.
+    """
+    note = journal.ajouter_note("Note", jour=LUNDI)
+    with pytest.raises(TypeError):
+        getattr(journal, methode)(note.id)
+
+
+def test_terminer_inconnu(journal: Journal) -> None:
+    """Terminer un identifiant inconnu lève EntreeIntrouvableError."""
+    with pytest.raises(EntreeIntrouvableError):
+        journal.terminer("inconnu")
+
+
+def test_supprimer(journal: Journal) -> None:
+    """Une entrée supprimée disparaît de l'index et de son Daily Log."""
+    note = journal.ajouter_note("Note", jour=LUNDI)
+    assert journal.supprimer(note.id) is note
+    assert note.id not in journal
+    assert note.id not in journal.daily_log(LUNDI)
+    with pytest.raises(EntreeIntrouvableError):
+        journal.trouver(note.id)
+
+
+def test_supprimer_inconnu(journal: Journal) -> None:
+    """Supprimer un identifiant inconnu lève EntreeIntrouvableError."""
+    with pytest.raises(EntreeIntrouvableError):
+        journal.supprimer("inconnu")
+
+
+def test_taches_en_cours(journal: Journal) -> None:
+    """Seules les tâches à faire sont listées, de la plus ancienne à la plus récente."""
+    recente = journal.ajouter_tache("Récente", jour=MERCREDI)
+    ancienne = journal.ajouter_tache("Ancienne", jour=LUNDI)
+    terminee = journal.ajouter_tache("Terminée", jour=MARDI)
+    journal.ajouter_note("Pas une tâche", jour=MARDI)
+    journal.terminer(terminee.id)
+    assert journal.taches_en_cours() == [ancienne, recente]
