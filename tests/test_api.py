@@ -21,7 +21,7 @@ def test_all_sans_doublon() -> None:
 @pytest.mark.parametrize(
     "nom",
     ["Entree", "Tache", "Evenement", "Note", "EtatTache", "Action", "Signifiant",
-     "DailyLog", "MonthlyLog", "entree_depuis_dict", "BujoError",
+     "DailyLog", "MonthlyLog", "Journal", "entree_depuis_dict", "BujoError",
      "configurer_logs", "fermer_logs"],
 )
 def test_noms_attendus_exposes(nom: str) -> None:
