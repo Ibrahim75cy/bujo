@@ -32,10 +32,10 @@ Marge de sécurité : le mardi après-midi reste libre en cas de retard (rendu l
       (classes, attributs, ajout/retrait d'entrées) + premiers tests
 
 ## Session 2 — sam. 12
-- [ ] Yannis : etats.py (table TRANSITIONS + diagramme_mermaid) + tache.py + evenement.py + note.py
+- [x] Yannis : etats.py (table TRANSITIONS + diagramme_mermaid) + tache.py + evenement.py + note.py
       + test paramétré des 20 cas
-- [ ] Nabil : finir daily_log.py + monthly_log.py (filtres par type/état, tâches à faire) + tests
-- [ ] Ibrahim : relecture et merge des PR, ajustement CI si besoin
+- [x] Nabil : finir daily_log.py + monthly_log.py (filtres par type/état, tâches à faire) + tests
+- [x] Ibrahim : relecture et merge des PR, ajustement CI si besoin, API publique dans `__init__.py`
 
 ## Session 3 — dim. 13
 - [ ] Yannis (EN PREMIER, mergé avant Journal.migrer) : entrees/migration.py
