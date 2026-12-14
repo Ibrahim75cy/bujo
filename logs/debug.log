@@ -1,0 +1,147 @@
+2026-12-14 19:27:19,079 | DEBUG    | bujo | Journalisation configurée dans logs
+2026-12-14 19:27:19,079 | INFO     | bujo.demo | --- Daily Log du jour ---
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Rendre le rapport de projet' (id=e1a981e6-3fd0-439b-b4c5-0276c95168b3)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.journal | Monthly Log 12/2026 créé
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée e1a981e6-3fd0-439b-b4c5-0276c95168b3 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche ajoutée le 2026-12-14 : Rendre le rapport de projet (e1a981e6-3fd0-439b-b4c5-0276c95168b3)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Faire les courses' (id=e381dc12-7df4-4495-9265-13d1e5380ce1)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée e381dc12-7df4-4495-9265-13d1e5380ce1 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche ajoutée le 2026-12-14 : Faire les courses (e381dc12-7df4-4495-9265-13d1e5380ce1)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Aller courir 30 min' (id=9db1fd46-d90d-4d31-963a-6526786675e3)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 9db1fd46-d90d-4d31-963a-6526786675e3 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche ajoutée le 2026-12-14 : Aller courir 30 min (9db1fd46-d90d-4d31-963a-6526786675e3)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Écrire au syndic' (id=aff7d072-7c54-42d6-9a5d-3abed0f51461)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée aff7d072-7c54-42d6-9a5d-3abed0f51461 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche ajoutée le 2026-12-14 : Écrire au syndic (aff7d072-7c54-42d6-9a5d-3abed0f51461)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Réserver le train pour les vacances' (id=d0ef5dad-acca-40a3-9ac8-4df423ccdeda)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée d0ef5dad-acca-40a3-9ac8-4df423ccdeda ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche ajoutée le 2026-12-14 : Réserver le train pour les vacances (d0ef5dad-acca-40a3-9ac8-4df423ccdeda)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Evenement 'Soutenance' (id=6b97c503-b332-4ad9-8981-6aa7484f0f1d)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 6b97c503-b332-4ad9-8981-6aa7484f0f1d ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Événement ajouté le 2026-12-14 : Soutenance (6b97c503-b332-4ad9-8981-6aa7484f0f1d)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Evenement 'Anniversaire de Léa' (id=67465604-49a7-4da7-9886-8fc36f96fa90)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 67465604-49a7-4da7-9886-8fc36f96fa90 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Événement ajouté le 2026-12-14 : Anniversaire de Léa (67465604-49a7-4da7-9886-8fc36f96fa90)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Note 'Lire « The Bullet Journal Method »' (id=463e8cd5-286a-46dd-ab8c-e2a808fae41b)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 463e8cd5-286a-46dd-ab8c-e2a808fae41b ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Note ajoutée le 2026-12-14 : Lire « The Bullet Journal Method » (463e8cd5-286a-46dd-ab8c-e2a808fae41b)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Note 'Le prof préfère les PR courtes' (id=6d8823ca-75b1-4e7f-996e-e86dec76ab9f)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 6d8823ca-75b1-4e7f-996e-e86dec76ab9f ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Note ajoutée le 2026-12-14 : Le prof préfère les PR courtes (6d8823ca-75b1-4e7f-996e-e86dec76ab9f)
+2026-12-14 19:27:19,079 | INFO     | bujo.demo | --- Cycle de vie des tâches ---
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.tache | Tâche e1a981e6-3fd0-439b-b4c5-0276c95168b3 : A_FAIRE -> TERMINEE
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche terminée : Rendre le rapport de projet (e1a981e6-3fd0-439b-b4c5-0276c95168b3)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.tache | Tâche aff7d072-7c54-42d6-9a5d-3abed0f51461 : A_FAIRE -> ABANDONNEE
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche abandonnée : Écrire au syndic (aff7d072-7c54-42d6-9a5d-3abed0f51461)
+2026-12-14 19:27:19,079 | ERROR    | bujo.entrees.etats | Transition interdite : Action.ABANDONNER depuis EtatTache.TERMINEE
+2026-12-14 19:27:19,079 | ERROR    | bujo.organisation.journal | Impossible d'abandonner e1a981e6-3fd0-439b-b4c5-0276c95168b3 : Transition interdite : action ABANDONNER impossible depuis l'état TERMINEE.
+2026-12-14 19:27:19,079 | INFO     | bujo.demo | --- Migrations et fatigue de migration ---
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.tache | Tâche 9db1fd46-d90d-4d31-963a-6526786675e3 : A_FAIRE -> MIGREE
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Aller courir 30 min' (id=e3f17e87-3297-4cf6-a1e2-e11fe4c694c8)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée e3f17e87-3297-4cf6-a1e2-e11fe4c694c8 ajoutée au Daily Log du 2026-12-15
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche migrée du 2026-12-14 au 2026-12-15 : Aller courir 30 min (9db1fd46-d90d-4d31-963a-6526786675e3 -> e3f17e87-3297-4cf6-a1e2-e11fe4c694c8)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.tache | Tâche e3f17e87-3297-4cf6-a1e2-e11fe4c694c8 : A_FAIRE -> MIGREE
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Aller courir 30 min' (id=65b9119c-a69c-4638-975f-98765d8119c4)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 65b9119c-a69c-4638-975f-98765d8119c4 ajoutée au Daily Log du 2026-12-16
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche migrée du 2026-12-15 au 2026-12-16 : Aller courir 30 min (e3f17e87-3297-4cf6-a1e2-e11fe4c694c8 -> 65b9119c-a69c-4638-975f-98765d8119c4)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.tache | Tâche 65b9119c-a69c-4638-975f-98765d8119c4 : A_FAIRE -> MIGREE
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Aller courir 30 min' (id=3bf93bb3-6b93-4259-bf0b-5861279cd75a)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 3bf93bb3-6b93-4259-bf0b-5861279cd75a ajoutée au Daily Log du 2026-12-17
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche migrée du 2026-12-16 au 2026-12-17 : Aller courir 30 min (65b9119c-a69c-4638-975f-98765d8119c4 -> 3bf93bb3-6b93-4259-bf0b-5861279cd75a)
+2026-12-14 19:27:19,079 | ERROR    | bujo.entrees.migration | Fatigue de migration : tâche 3bf93bb3-6b93-4259-bf0b-5861279cd75a migrée 3 fois.
+2026-12-14 19:27:19,079 | ERROR    | bujo.organisation.journal | Migration de 3bf93bb3-6b93-4259-bf0b-5861279cd75a refusée : Tâche 3bf93bb3-6b93-4259-bf0b-5861279cd75a migrée 3 fois : abandonnez-la ou planifiez-la.
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.tache | Tâche 3bf93bb3-6b93-4259-bf0b-5861279cd75a : A_FAIRE -> ABANDONNEE
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche abandonnée : Aller courir 30 min (3bf93bb3-6b93-4259-bf0b-5861279cd75a)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Note 'Note à ne pas migrer' (id=0109dcb5-a44d-40bc-9b44-1cec32c33bea)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 0109dcb5-a44d-40bc-9b44-1cec32c33bea ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Note ajoutée le 2026-12-14 : Note à ne pas migrer (0109dcb5-a44d-40bc-9b44-1cec32c33bea)
+2026-12-14 19:27:19,079 | ERROR    | bujo.organisation.journal | Impossible de migrer 0109dcb5-a44d-40bc-9b44-1cec32c33bea : ce n'est pas une tâche
+2026-12-14 19:27:19,079 | INFO     | bujo.demo | --- Planification (Future Log) ---
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.journal | Monthly Log 02/2027 créé
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.tache | Tâche d0ef5dad-acca-40a3-9ac8-4df423ccdeda : A_FAIRE -> PLANIFIEE
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Réserver le train pour les vacances' (id=71893c11-0df7-4cca-8e2e-5b979737de24)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.monthly_log | Entrée 71893c11-0df7-4cca-8e2e-5b979737de24 ajoutée au Monthly Log 2/2027
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche planifiée en 02/2027 : Réserver le train pour les vacances (d0ef5dad-acca-40a3-9ac8-4df423ccdeda -> 71893c11-0df7-4cca-8e2e-5b979737de24)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.tache | Tâche e381dc12-7df4-4495-9265-13d1e5380ce1 : A_FAIRE -> MIGREE
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Tache 'Faire les courses' (id=fa3d1d81-e233-4203-9136-d8c989f402fd)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée fa3d1d81-e233-4203-9136-d8c989f402fd ajoutée au Daily Log du 2026-12-15
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Tâche migrée du 2026-12-14 au 2026-12-15 : Faire les courses (e381dc12-7df4-4495-9265-13d1e5380ce1 -> fa3d1d81-e233-4203-9136-d8c989f402fd)
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | 1 tâche(s) migrée(s) du 2026-12-14 au 2026-12-15
+2026-12-14 19:27:19,079 | INFO     | bujo.demo | --- Recherche ---
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Recherche : 2 entrée(s) trouvée(s)
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Recherche : 2 entrée(s) trouvée(s)
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Recherche : 1 entrée(s) trouvée(s)
+2026-12-14 19:27:19,079 | INFO     | bujo.demo | --- Collection personnalisée et index ---
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Collection créée : Livres à lire
+2026-12-14 19:27:19,079 | DEBUG    | bujo.entrees.entree | Création de Note 'Atomic Habits' (id=69434ef7-6933-4ab8-8982-2464dff577dd)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.daily_log | Entrée 69434ef7-6933-4ab8-8982-2464dff577dd ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Note ajoutée le 2026-12-14 : Atomic Habits (69434ef7-6933-4ab8-8982-2464dff577dd)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.collection | Entrée 69434ef7-6933-4ab8-8982-2464dff577dd ajoutée à la collection Livres à lire
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | « Atomic Habits » ajoutée à la collection Livres à lire
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | Recherche : 1 entrée(s) trouvée(s)
+2026-12-14 19:27:19,079 | DEBUG    | bujo.organisation.collection | Entrée 463e8cd5-286a-46dd-ab8c-e2a808fae41b ajoutée à la collection Livres à lire
+2026-12-14 19:27:19,079 | INFO     | bujo.organisation.journal | « Lire « The Bullet Journal Method » » ajoutée à la collection Livres à lire
+2026-12-14 19:27:19,079 | ERROR    | bujo.organisation.journal | Entrée introuvable : identifiant-inexistant
+2026-12-14 19:27:19,079 | INFO     | bujo.demo | --- Rapid logging du mois ---
+2026-12-14 19:27:19,079 | INFO     | bujo.demo | --- Export Markdown, sauvegarde et rechargement JSON ---
+2026-12-14 19:27:19,079 | INFO     | bujo.affichage.markdown | Export Markdown écrit dans exemples\sortie\mois.md
+2026-12-14 19:27:19,090 | INFO     | bujo.persistance.json_store | Journal sauvegardé dans exemples\sortie\journal.json (16 entrée(s))
+2026-12-14 19:27:19,100 | DEBUG    | bujo.entrees.entree | Création de Tache 'Rendre le rapport de projet' (id=e1a981e6-3fd0-439b-b4c5-0276c95168b3)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Monthly Log 12/2026 créé
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée e1a981e6-3fd0-439b-b4c5-0276c95168b3 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée e1a981e6-3fd0-439b-b4c5-0276c95168b3 insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Faire les courses' (id=e381dc12-7df4-4495-9265-13d1e5380ce1)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée e381dc12-7df4-4495-9265-13d1e5380ce1 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée e381dc12-7df4-4495-9265-13d1e5380ce1 insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Aller courir 30 min' (id=9db1fd46-d90d-4d31-963a-6526786675e3)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 9db1fd46-d90d-4d31-963a-6526786675e3 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 9db1fd46-d90d-4d31-963a-6526786675e3 insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Écrire au syndic' (id=aff7d072-7c54-42d6-9a5d-3abed0f51461)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée aff7d072-7c54-42d6-9a5d-3abed0f51461 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée aff7d072-7c54-42d6-9a5d-3abed0f51461 insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Réserver le train pour les vacances' (id=d0ef5dad-acca-40a3-9ac8-4df423ccdeda)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée d0ef5dad-acca-40a3-9ac8-4df423ccdeda ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée d0ef5dad-acca-40a3-9ac8-4df423ccdeda insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Evenement 'Soutenance' (id=6b97c503-b332-4ad9-8981-6aa7484f0f1d)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 6b97c503-b332-4ad9-8981-6aa7484f0f1d ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 6b97c503-b332-4ad9-8981-6aa7484f0f1d insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Evenement 'Anniversaire de Léa' (id=67465604-49a7-4da7-9886-8fc36f96fa90)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 67465604-49a7-4da7-9886-8fc36f96fa90 ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 67465604-49a7-4da7-9886-8fc36f96fa90 insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Note 'Lire « The Bullet Journal Method »' (id=463e8cd5-286a-46dd-ab8c-e2a808fae41b)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 463e8cd5-286a-46dd-ab8c-e2a808fae41b ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 463e8cd5-286a-46dd-ab8c-e2a808fae41b insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Note 'Le prof préfère les PR courtes' (id=6d8823ca-75b1-4e7f-996e-e86dec76ab9f)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 6d8823ca-75b1-4e7f-996e-e86dec76ab9f ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 6d8823ca-75b1-4e7f-996e-e86dec76ab9f insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Aller courir 30 min' (id=e3f17e87-3297-4cf6-a1e2-e11fe4c694c8)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée e3f17e87-3297-4cf6-a1e2-e11fe4c694c8 ajoutée au Daily Log du 2026-12-15
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée e3f17e87-3297-4cf6-a1e2-e11fe4c694c8 insérée (jour du 2026-12-15)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Aller courir 30 min' (id=65b9119c-a69c-4638-975f-98765d8119c4)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 65b9119c-a69c-4638-975f-98765d8119c4 ajoutée au Daily Log du 2026-12-16
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 65b9119c-a69c-4638-975f-98765d8119c4 insérée (jour du 2026-12-16)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Aller courir 30 min' (id=3bf93bb3-6b93-4259-bf0b-5861279cd75a)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 3bf93bb3-6b93-4259-bf0b-5861279cd75a ajoutée au Daily Log du 2026-12-17
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 3bf93bb3-6b93-4259-bf0b-5861279cd75a insérée (jour du 2026-12-17)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Note 'Note à ne pas migrer' (id=0109dcb5-a44d-40bc-9b44-1cec32c33bea)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 0109dcb5-a44d-40bc-9b44-1cec32c33bea ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 0109dcb5-a44d-40bc-9b44-1cec32c33bea insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Réserver le train pour les vacances' (id=71893c11-0df7-4cca-8e2e-5b979737de24)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Monthly Log 02/2027 créé
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.monthly_log | Entrée 71893c11-0df7-4cca-8e2e-5b979737de24 ajoutée au Monthly Log 2/2027
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 71893c11-0df7-4cca-8e2e-5b979737de24 insérée (mois du 2027-02-01)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Tache 'Faire les courses' (id=fa3d1d81-e233-4203-9136-d8c989f402fd)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée fa3d1d81-e233-4203-9136-d8c989f402fd ajoutée au Daily Log du 2026-12-15
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée fa3d1d81-e233-4203-9136-d8c989f402fd insérée (jour du 2026-12-15)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.entrees.entree | Création de Note 'Atomic Habits' (id=69434ef7-6933-4ab8-8982-2464dff577dd)
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.daily_log | Entrée 69434ef7-6933-4ab8-8982-2464dff577dd ajoutée au Daily Log du 2026-12-14
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.journal | Entrée 69434ef7-6933-4ab8-8982-2464dff577dd insérée (jour du 2026-12-14)
+2026-12-14 19:27:19,102 | INFO     | bujo.organisation.journal | Collection créée : Livres à lire
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.collection | Entrée 69434ef7-6933-4ab8-8982-2464dff577dd ajoutée à la collection Livres à lire
+2026-12-14 19:27:19,102 | INFO     | bujo.organisation.journal | « Atomic Habits » ajoutée à la collection Livres à lire
+2026-12-14 19:27:19,102 | DEBUG    | bujo.organisation.collection | Entrée 463e8cd5-286a-46dd-ab8c-e2a808fae41b ajoutée à la collection Livres à lire
+2026-12-14 19:27:19,102 | INFO     | bujo.organisation.journal | « Lire « The Bullet Journal Method » » ajoutée à la collection Livres à lire
+2026-12-14 19:27:19,102 | INFO     | bujo.persistance.json_store | Journal chargé depuis exemples\sortie\journal.json (16 entrée(s))
+2026-12-14 19:27:19,102 | ERROR    | bujo.persistance.json_store | Lecture impossible de exemples\sortie\absent.json : [Errno 2] No such file or directory: 'exemples\\sortie\\absent.json'
+2026-12-14 19:27:19,102 | INFO     | bujo.demo | --- Machine à états (Mermaid) ---
+2026-12-14 19:27:19,102 | INFO     | bujo.demo | Démonstration terminée

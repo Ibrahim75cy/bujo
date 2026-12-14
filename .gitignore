@@ -34,3 +34,6 @@ docs/sujet.pdf
 
 # Fichiers générés au build de la documentation
 docs/_genere/
+
+# Fichiers produits par exemples/demo.py
+exemples/sortie/
