@@ -1,9 +1,15 @@
-"""Tests des collections personnalisées (classe Collection)."""
+"""Tests des collections personnalisées (classe Collection et Journal) et de l'index."""
+
+from datetime import date
 
 import pytest
 
-from bujo.exceptions import EntreeIntrouvableError, NomVideError
+from bujo.exceptions import BujoError, EntreeIntrouvableError, NomVideError
 from bujo.organisation.collection import Collection
+from bujo.organisation.journal import Journal
+
+LUNDI = date(2026, 12, 14)
+MARDI = date(2026, 12, 15)
 
 
 def test_creation() -> None:
@@ -49,3 +55,64 @@ def test_ids_est_une_copie() -> None:
     collection.ajouter("a")
     collection.ids.append("intrus")
     assert collection.ids == ["a"]
+
+
+# ---------------------------------------------------------------------- collections du Journal
+@pytest.fixture
+def journal() -> Journal:
+    """Journal avec une collection « Projet » vide."""
+    journal = Journal()
+    journal.creer_collection("Projet")
+    return journal
+
+
+def test_journal_creer_et_remplir(journal: Journal) -> None:
+    """On crée des collections et on y range des entrées existantes."""
+    tache = journal.ajouter_tache("Coder", jour=LUNDI)
+    note = journal.ajouter_note("Idée", jour=MARDI)
+    journal.ajouter_a_collection("Projet", note.id)
+    journal.ajouter_a_collection(" Projet ", tache.id)
+    assert journal.entrees_collection("Projet") == [note, tache]
+    assert [c.nom for c in journal.collections] == ["Projet"]
+    assert journal.collection("Projet").ids == [note.id, tache.id]
+
+
+def test_journal_collection_erreurs(journal: Journal) -> None:
+    """Doublon de nom, collection inconnue, entrée inconnue et nom vide sont refusés."""
+    with pytest.raises(BujoError):
+        journal.creer_collection("Projet")
+    with pytest.raises(BujoError):
+        journal.collection("Inconnue")
+    with pytest.raises(BujoError):
+        journal.ajouter_a_collection("Inconnue", "x")
+    with pytest.raises(EntreeIntrouvableError):
+        journal.ajouter_a_collection("Projet", "absent")
+    with pytest.raises(NomVideError):
+        journal.creer_collection(" ")
+
+
+def test_supprimer_retire_des_collections(journal: Journal) -> None:
+    """Supprimer une entrée du journal la retire aussi de ses collections."""
+    tache = journal.ajouter_tache("Coder", jour=LUNDI)
+    journal.ajouter_a_collection("Projet", tache.id)
+    journal.creer_collection("Autre")
+    journal.supprimer(tache.id)
+    assert journal.entrees_collection("Projet") == []
+
+
+def test_index(journal: Journal) -> None:
+    """L'index liste les mois et jours non vides, et les collections avec leur taille."""
+    journal.ajouter_tache("Coder", jour=MARDI)
+    journal.ajouter_note("Idée", jour=LUNDI)
+    journal.ajouter_a_collection("Projet", journal.ajouter_note("N", jour=date(2027, 1, 3)).id)
+    journal.daily_log(date(2027, 2, 1))  # page vide : absente de l'index
+    assert journal.index() == {
+        "mois": ["12/2026", "01/2027"],
+        "jours": ["2026-12-14", "2026-12-15", "2027-01-03"],
+        "collections": ["Projet (1)"],
+    }
+
+
+def test_index_journal_vide() -> None:
+    """Un journal vide a un index vide."""
+    assert Journal().index() == {"mois": [], "jours": [], "collections": []}
