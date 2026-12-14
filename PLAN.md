@@ -47,10 +47,10 @@ Marge de sécurité : le mardi après-midi reste libre en cas de retard (rendu l
       diagramme généré
 
 ## Session 4 — lun. 14
-- [ ] Nabil : affichage rapid_logging.py + markdown.py, json_store.py, recherche, index,
+- [x] Nabil : affichage rapid_logging.py + markdown.py, json_store.py, recherche, index,
       **collections personnalisées** (`organisation/collection.py`, exigé au niveau 3) + tests
 - [ ] Yannis : compléter les tests jusqu'à > 90 % de couverture, cas limites
-- [ ] Ibrahim : exemples/demo.py, génération et commit de logs/debug.log et logs/erreurs.log,
+- [x] Ibrahim : exemples/demo.py, génération et commit de logs/debug.log et logs/erreurs.log,
       README complet
 
 ## Session 5 — mar. 15 matin
