@@ -17,6 +17,7 @@ relatifs : aucun chemin absolu de la machine n'apparaît dans les logs.
 """
 
 import logging
+import sys
 from datetime import date, time, timedelta
 from pathlib import Path
 
@@ -239,6 +240,9 @@ def exports(journal: Journal, aujourd_hui: date) -> None:
 
 def main() -> None:
     """Lance le scénario complet de démonstration."""
+    # Sous Windows, une sortie redirigée (fichier, pipe) est encodée en cp1252, qui ne
+    # connaît pas les symboles du rapid logging (○, –, ×) : on force l'UTF-8.
+    sys.stdout.reconfigure(encoding="utf-8")
     configurer_logs("logs")
     SORTIE.mkdir(parents=True, exist_ok=True)
     aujourd_hui = date.today()
