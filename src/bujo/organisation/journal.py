@@ -17,22 +17,25 @@ Exemple::
 """
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, time
 
 from bujo.entrees.entree import Entree
+from bujo.entrees.etats import EtatTache
 from bujo.entrees.evenement import Evenement
 from bujo.entrees.note import Note
 from bujo.entrees.signifiants import Signifiant
 from bujo.entrees.tache import Tache
 from bujo.entrees.migration import verifier_fatigue
 from bujo.exceptions import (
+    BujoError,
     DateInvalideError,
     EntreeIntrouvableError,
     MigrationFatigueError,
     MigrationInterditeError,
     TransitionInterditeError,
 )
+from bujo.organisation.collection import Collection
 from bujo.organisation.daily_log import DailyLog, filtrer_a_faire
 from bujo.organisation.monthly_log import MonthlyLog
 
@@ -40,6 +43,9 @@ logger = logging.getLogger(__name__)
 
 # Un emplacement est l'endroit où une entrée est rangée : un jour ou un mois.
 Emplacement = DailyLog | MonthlyLog
+
+#: Rangements possibles d'une entrée : dans la page d'un jour ou dans un mois (Future Log).
+RANGEMENTS: tuple[str, str] = ("jour", "mois")
 
 
 class Journal:
@@ -69,6 +75,7 @@ class Journal:
         self._mois: dict[tuple[int, int], MonthlyLog] = {}
         self._index: dict[str, Entree] = {}
         self._emplacements: dict[str, Emplacement] = {}
+        self._collections: dict[str, Collection] = {}
 
     # ------------------------------------------------------------------ propriétés
     @property
@@ -228,6 +235,49 @@ class Journal:
             logger.error("Entrée introuvable : %s", entree_id)
             raise EntreeIntrouvableError(entree_id) from None
 
+    def rangement(self, entree_id: str) -> str:
+        """Indique où une entrée est rangée : dans un jour ou directement dans un mois.
+
+        Une tâche planifiée (Future Log) est rangée dans un mois ; toutes les
+        autres entrées sont rangées dans la page d'un jour.
+
+        Args:
+            entree_id: Identifiant de l'entrée.
+
+        Returns:
+            ``"jour"`` ou ``"mois"``.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+        """
+        self.trouver(entree_id)
+        return "mois" if isinstance(self._emplacements[entree_id], MonthlyLog) else "jour"
+
+    def inserer(self, entree: Entree, rangement: str = "jour") -> None:
+        """Insère une entrée déjà construite, par exemple relue depuis un fichier.
+
+        Contrairement à ``ajouter_tache`` et aux autres, l'entrée garde son
+        identifiant, son état et ses dates : c'est ce qu'utilise le chargement JSON.
+
+        Args:
+            entree: Entrée à insérer.
+            rangement: ``"jour"`` (Daily Log de sa date) ou ``"mois"`` (Monthly Log).
+
+        Raises:
+            ValueError: Si le rangement n'est ni ``"jour"`` ni ``"mois"``.
+            BujoError: Si une entrée de même identifiant est déjà dans le journal.
+        """
+        if rangement not in RANGEMENTS:
+            raise ValueError(f"Rangement inconnu : {rangement!r} (attendu : jour ou mois).")
+        if entree.id in self._index:
+            logger.error("Identifiant déjà utilisé : %s", entree.id)
+            raise BujoError(f"L'identifiant {entree.id} est déjà utilisé dans le journal.")
+        jour = entree.date_log
+        emplacement = (self.daily_log(jour) if rangement == "jour"
+                       else self.monthly_log(jour.year, jour.month))
+        self._ranger(entree, emplacement)
+        logger.debug("Entrée %s insérée (%s du %s)", entree.id, rangement, jour)
+
     @property
     def entrees(self) -> list[Entree]:
         """Toutes les entrées du journal, dans l'ordre d'ajout (copie)."""
@@ -251,6 +301,56 @@ class Journal:
     def __repr__(self) -> str:
         """Retourne une représentation utile au débogage."""
         return f"Journal({len(self)} entrée(s), {len(self._mois)} mois)"
+
+    def rechercher(
+        self,
+        type: type[Entree] | None = None,
+        etat: EtatTache | None = None,
+        signifiant: Signifiant | None = None,
+        debut: date | None = None,
+        fin: date | None = None,
+        mot_cle: str | None = None,
+    ) -> list[Entree]:
+        """Recherche des entrées selon des critères combinables (tous doivent être vrais).
+
+        Chaque critère laissé à ``None`` est ignoré : sans aucun critère, toutes
+        les entrées sont retournées.
+
+        Args:
+            type: Classe voulue (``Tache``, ``Evenement`` ou ``Note``).
+            etat: État voulu ; seules des tâches peuvent alors correspondre.
+            signifiant: Signifiant que l'entrée doit porter.
+            debut: Première date de log incluse.
+            fin: Dernière date de log incluse.
+            mot_cle: Texte cherché dans le nom ou la description, sans tenir
+                compte des majuscules.
+
+        Returns:
+            Les entrées trouvées, triées par date de log (puis ordre d'ajout).
+
+        Raises:
+            DateInvalideError: Si ``debut`` est après ``fin``.
+        """
+        if debut is not None and fin is not None and debut > fin:
+            logger.error("Recherche du %s au %s : période invalide", debut, fin)
+            raise DateInvalideError(f"Le début ({debut}) est après la fin ({fin}).")
+        criteres: list[Callable[[Entree], bool]] = []
+        if type is not None:
+            criteres.append(lambda e: isinstance(e, type))
+        if etat is not None:
+            criteres.append(lambda e: isinstance(e, Tache) and e.etat is etat)
+        if signifiant is not None:
+            criteres.append(lambda e: e.a_signifiant(signifiant))
+        if debut is not None:
+            criteres.append(lambda e: e.date_log >= debut)
+        if fin is not None:
+            criteres.append(lambda e: e.date_log <= fin)
+        if mot_cle is not None:
+            mot = mot_cle.casefold()
+            criteres.append(lambda e: mot in e.nom.casefold() or mot in e.description.casefold())
+        trouvees = [e for e in self._index.values() if all(c(e) for c in criteres)]
+        logger.info("Recherche : %d entrée(s) trouvée(s)", len(trouvees))
+        return sorted(trouvees, key=lambda e: e.date_log)
 
     # ------------------------------------------------------------------ cycle de vie
     def _tache(self, entree_id: str) -> Tache:
@@ -321,6 +421,7 @@ class Journal:
     def supprimer(self, entree_id: str) -> Entree:
         """Supprime une entrée de son log et de l'index.
 
+        L'entrée est aussi retirée des collections qui la contenaient.
         Supprimer une tâche migrée coupe sa chaîne de migrations :
         :meth:`historique_migrations` s'arrête alors à ce maillon manquant.
 
@@ -336,6 +437,9 @@ class Journal:
         entree = self.trouver(entree_id)
         self._emplacements.pop(entree_id).retirer(entree_id)
         del self._index[entree_id]
+        for collection in self._collections.values():
+            if entree_id in collection:
+                collection.retirer(entree_id)
         logger.info("Entrée supprimée : %s (%s)", entree.nom, entree_id)
         return entree
 
@@ -560,3 +664,97 @@ class Journal:
         logger.info("Tâche planifiée en %02d/%s : %s (%s -> %s)",
                     mois, annee, ancienne.nom, ancienne.id, nouvelle.id)
         return nouvelle
+
+    # ------------------------------------------------------------------ collections
+    @property
+    def collections(self) -> list[Collection]:
+        """Collections du journal, dans l'ordre de création."""
+        return list(self._collections.values())
+
+    def creer_collection(self, nom: str) -> Collection:
+        """Crée une collection personnalisée vide.
+
+        Args:
+            nom: Nom de la collection, unique dans le journal.
+
+        Returns:
+            La collection créée.
+
+        Raises:
+            NomVideError: Si le nom est vide.
+            BujoError: Si une collection porte déjà ce nom.
+        """
+        collection = Collection(nom)
+        if collection.nom in self._collections:
+            logger.error("Collection déjà existante : %s", collection.nom)
+            raise BujoError(f"La collection « {collection.nom} » existe déjà.")
+        self._collections[collection.nom] = collection
+        logger.info("Collection créée : %s", collection.nom)
+        return collection
+
+    def collection(self, nom: str) -> Collection:
+        """Retourne une collection d'après son nom.
+
+        Args:
+            nom: Nom de la collection.
+
+        Returns:
+            La collection.
+
+        Raises:
+            BujoError: Si aucune collection ne porte ce nom.
+        """
+        cle = nom.strip() if isinstance(nom, str) else nom
+        try:
+            return self._collections[cle]
+        except KeyError:
+            logger.error("Collection introuvable : %r", nom)
+            raise BujoError(f"Aucune collection nommée {nom!r}.") from None
+
+    def ajouter_a_collection(self, nom: str, entree_id: str) -> None:
+        """Ajoute une entrée du journal à une collection.
+
+        Args:
+            nom: Nom de la collection.
+            entree_id: Identifiant de l'entrée.
+
+        Raises:
+            BujoError: Si la collection n'existe pas.
+            EntreeIntrouvableError: Si l'entrée n'est pas dans le journal.
+        """
+        collection = self.collection(nom)
+        entree = self.trouver(entree_id)
+        collection.ajouter(entree_id)
+        logger.info("« %s » ajoutée à la collection %s", entree.nom, collection.nom)
+
+    def entrees_collection(self, nom: str) -> list[Entree]:
+        """Retourne les entrées d'une collection, dans l'ordre d'ajout.
+
+        Args:
+            nom: Nom de la collection.
+
+        Returns:
+            Les entrées de la collection.
+
+        Raises:
+            BujoError: Si la collection n'existe pas.
+        """
+        return [self._index[entree_id] for entree_id in self.collection(nom)]
+
+    # ------------------------------------------------------------------ index
+    def index(self) -> dict[str, list[str]]:
+        """Retourne la table des matières du journal (l'« Index » du Bullet Journal).
+
+        Seules les pages qui contiennent au moins une entrée y figurent.
+
+        Returns:
+            Un dictionnaire à trois clés : ``"mois"`` (``"MM/AAAA"``), ``"jours"``
+            (dates ISO ``"AAAA-MM-JJ"``) et ``"collections"`` (noms avec leur
+            nombre d'entrées), chacune triée dans l'ordre chronologique ou de création.
+        """
+        mois = [log for log in self.monthly_logs if log.toutes_les_entrees()]
+        return {
+            "mois": [f"{log.mois:02d}/{log.annee}" for log in mois],
+            "jours": [jour.date.isoformat() for log in mois for jour in log.jours if len(jour)],
+            "collections": [f"{c.nom} ({len(c)})" for c in self._collections.values()],
+        }
