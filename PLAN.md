@@ -49,15 +49,24 @@ Marge de sécurité : le mardi après-midi reste libre en cas de retard (rendu l
 ## Session 4 — lun. 14
 - [x] Nabil : affichage rapid_logging.py + markdown.py, json_store.py, recherche, index,
       **collections personnalisées** (`organisation/collection.py`, exigé au niveau 3) + tests
-- [ ] Yannis : compléter les tests jusqu'à > 90 % de couverture, cas limites
+- [x] Yannis : compléter les tests jusqu'à > 90 % de couverture, cas limites
 - [x] Ibrahim : exemples/demo.py, génération et commit de logs/debug.log et logs/erreurs.log,
       README complet
 
 ## Session 5 — mar. 15 matin
-- [ ] Ibrahim : audit complet vs sujet (docs/sujet.pdf), CI verte, couverture, flake8,
-      pydocstyle, installation dans un environnement vierge, tag v1.0.0, release GitHub
+- [x] Ibrahim (audit) : comparaison point par point avec le sujet, CI verte, couverture 100 %,
+      flake8, pydocstyle, sphinx -W, installation dans un environnement vierge + démo OK
+- [ ] Ibrahim (release) : version 1.0.0 dans pyproject.toml, tag v1.0.0, release GitHub
 - [ ] Yannis et Nabil : relecture (petits commits de correction / doc)
 - [ ] Envoyer le lien du dépôt au professeur (adresse dans le sujet)
+
+### Résultat de l'audit (session 5)
+- Niveaux 1 et 2 : complets. Niveau 3 : planification dans les mois futurs, index, collections,
+  JSON, Markdown, recherche multicritère et couverture 100 % sont en place.
+- À renforcer (Nabil) : une vraie **vue Future Log** (lister les mois à venir et leurs tâches
+  planifiées, avec son rendu rapid logging / Markdown) ; aujourd'hui seule `planifier` existe.
+- Corrigé : la CI vérifie aussi `exemples/` ; un test garantit que le diagramme Mermaid du README
+  reste identique à `diagramme_mermaid()`.
 
 ## README final (à compléter en session 4)
 Présentation, installation (conda + pip), exemple d'utilisation de l'API, lancer les tests,
