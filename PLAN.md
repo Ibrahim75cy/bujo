@@ -1,75 +1,67 @@
-# PLAN — sessions de travail
+# Notre plan de travail
 
-Objectif : tout terminé le **mardi 15/12 à midi** (rendu au plus tard le 15/12 à minuit d'après le sujet).
+On rend le projet le 15/12 au soir, mais on s'est fixé de tout boucler **mardi 15 à midi** pour
+garder l'après-midi en réserve si quelque chose casse.
 
-## Planning horaire (Ibrahim pilote toutes les sessions sur son PC)
+## Comment on s'organise
 
-Une ligne = une session de travail d'une seule personne, sur sa propre branche.
+- Chacun travaille sur sa branche (`prenom/session-N`) et ouvre une PR quand sa partie est prête.
+- On ne merge dans `main` qu'une fois la CI verte, après une relecture.
+- On se répartit le code par dossier pour ne pas se marcher dessus :
+  Yannis s'occupe des entrées (`entrees/`), Nabil de l'organisation, de la sauvegarde JSON et de
+  l'affichage, et Ibrahim de la structure du projet, de la CI, de la doc et de la démo.
 
-| Jour | Heure | Partie | Résultat attendu |
-|---|---|---|---|
-| Sam. 12 | ~10 h | Session 2, Yannis | PR : etats.py, tache.py, evenement.py, note.py, test 20 cas |
-| Sam. 12 | ~15 h | Session 2, Nabil | PR : daily_log / monthly_log complets |
-| Sam. 12 | ~20 h | Session 2, Ibrahim | relecture + merge des 2 PR, CI verte |
-| Dim. 13 | ~10 h | Session 3, Yannis | PR migration.py **mergée avant 14 h** |
-| Dim. 13 | ~14 h | Session 3, Nabil | PR journal.py (migrer, planifier, fatigue...) |
-| Dim. 13 | ~19 h | Session 3, Ibrahim | doc Sphinx + merge de la PR de Nabil |
-| Lun. 14 | ~10 h | Session 4, Nabil | PR affichage, JSON, recherche, index, collections |
-| Lun. 14 | ~15 h | Session 4, Yannis | PR tests complémentaires, couverture > 90 % |
-| Lun. 14 | ~19 h | Session 4, Ibrahim | demo.py, logs commités, README complet, merges |
-| Mar. 15 | ~9 h | Session 5, Ibrahim | audit vs sujet, corrections, install en env vierge |
-| Mar. 15 | ~11 h | Session 5, Yannis puis Nabil | petits commits de relecture |
-| Mar. 15 | avant 12 h | Session 5, Ibrahim | tag v1.0.0, release, envoi du lien au prof |
+## Planning
 
-Marge de sécurité : le mardi après-midi reste libre en cas de retard (rendu le 15 à minuit).
+| Quand | Qui | Ce qu'on veut avoir fini |
+|---|---|---|
+| Ven. 11 | tous | le squelette du projet, la CI qui tourne, les premières classes |
+| Sam. 12 matin | Yannis | les états des tâches, `Tache`, `Evenement`, `Note`, le test des 20 cas |
+| Sam. 12 après-midi | Nabil | `DailyLog` et `MonthlyLog` complets |
+| Sam. 12 soir | Ibrahim | relire et merger les deux PR |
+| Dim. 13 matin | Yannis | `migration.py`, à merger avant 14 h (Nabil en a besoin pour le Journal) |
+| Dim. 13 après-midi | Nabil | `journal.py` : migrer, planifier, fatigue de migration... |
+| Dim. 13 soir | Ibrahim | la doc Sphinx, merger la PR de Nabil |
+| Lun. 14 matin | Nabil | affichage, JSON, recherche, index, collections |
+| Lun. 14 après-midi | Yannis | plus de tests, viser plus de 90 % de couverture |
+| Lun. 14 soir | Ibrahim | la démo, les fichiers de logs, le README complet |
+| Mar. 15 matin | Ibrahim | tout revérifier, tester l'installation sur un environnement propre |
+| Mar. 15 fin de matinée | Yannis et Nabil | relire leur code, petites corrections |
+| Mar. 15 avant midi | Ibrahim | version 1.0.0, tag, release, envoyer le lien au prof |
 
-## Session 1 — ven. 11
-- [x] Ibrahim : git init, dépôt GitHub `Ibrahim75cy/bujo` (public), structure des dossiers,
-      pyproject.toml, requirements.txt, environment.yml, .flake8, .pydocstyle, .gitignore, CI,
-      exceptions.py, journalisation.py + tests, PLAN.md, README minimal
-- [x] Yannis (après merge d'Ibrahim) : entree.py (ABC) + signifiants.py + tests
-- [x] Nabil (après merge d'Ibrahim) : squelettes documentés de daily_log.py et monthly_log.py
-      (classes, attributs, ajout/retrait d'entrées) + premiers tests
+## Ce qui est fait / ce qui reste
 
-## Session 2 — sam. 12
-- [x] Yannis : etats.py (table TRANSITIONS + diagramme_mermaid) + tache.py + evenement.py + note.py
-      + test paramétré des 20 cas
-- [x] Nabil : finir daily_log.py + monthly_log.py (filtres par type/état, tâches à faire) + tests
-- [x] Ibrahim : relecture et merge des PR, ajustement CI si besoin, API publique dans `__init__.py`
+### Vendredi 11
+- [x] Ibrahim : créer le dépôt, la structure, `pyproject.toml`, `requirements.txt`,
+      `environment.yml`, la config flake8/pydocstyle, la CI, `exceptions.py`,
+      `journalisation.py` et leurs tests, un premier README
+- [x] Yannis : la classe abstraite `Entree` et les signifiants, avec leurs tests
+- [x] Nabil : les premières versions de `DailyLog` et `MonthlyLog`, avec leurs tests
 
-## Session 3 — dim. 13
-- [x] Yannis (EN PREMIER, mergé avant Journal.migrer) : entrees/migration.py
-      (compter_migrations, verifier_fatigue) + tests
-- [x] Nabil : journal.py (ajouter, terminer, supprimer, trouver, taches_en_cours, migrer,
-      migrer_jour, migrer_mois, planifier, abandonner, historique_migrations, max_migrations)
-      en appelant verifier_fatigue + tests (cas nominaux ET d'erreur)
-- [x] Ibrahim : docs Sphinx (autodoc, napoleon, mermaid), page « Choix de conception » avec le
-      diagramme généré
+### Samedi 12
+- [x] Yannis : `etats.py` (la table des transitions et le diagramme), `Tache`, `Evenement`,
+      `Note`, le test qui passe en revue les 20 combinaisons état/action
+- [x] Nabil : finir `DailyLog` et `MonthlyLog` (filtres par type et par état, tâches à faire)
+- [x] Ibrahim : relire et merger, régler la CI, exposer l'API dans `__init__.py`
 
-## Session 4 — lun. 14
-- [x] Nabil : affichage rapid_logging.py + markdown.py, json_store.py, recherche, index,
-      **collections personnalisées** (`organisation/collection.py`, exigé au niveau 3) + tests
-- [x] Yannis : compléter les tests jusqu'à > 90 % de couverture, cas limites
-- [x] Ibrahim : exemples/demo.py, génération et commit de logs/debug.log et logs/erreurs.log,
-      README complet
+### Dimanche 13
+- [x] Yannis : `migration.py` (`compter_migrations`, `verifier_fatigue`), à faire en premier
+      parce que le Journal s'en sert
+- [x] Nabil : `journal.py` (ajouter, terminer, supprimer, trouver, tâches en cours, migrer un
+      jour ou un mois, planifier, abandonner, historique, limite de migrations), avec des tests
+      sur les cas normaux et sur les erreurs
+- [x] Ibrahim : la doc Sphinx et la page « Choix de conception » avec le diagramme des états
 
-## Session 5 — mar. 15 matin
-- [x] Ibrahim (audit) : comparaison point par point avec le sujet, CI verte, couverture 100 %,
-      flake8, pydocstyle, sphinx -W, installation dans un environnement vierge + démo OK
-- [ ] Ibrahim (release) : version 1.0.0 dans pyproject.toml, tag v1.0.0, release GitHub
-- [ ] Yannis et Nabil : relecture (petits commits de correction / doc)
-- [ ] Envoyer le lien du dépôt au professeur (adresse dans le sujet)
+### Lundi 14
+- [x] Nabil : affichage texte et Markdown, sauvegarde JSON, recherche, index et collections
+- [x] Yannis : tests des cas limites pour dépasser 90 % de couverture
+- [x] Ibrahim : `exemples/demo.py`, les deux fichiers de logs, le README complet
 
-### Résultat de l'audit (session 5)
-- Niveaux 1 et 2 : complets. Niveau 3 : planification dans les mois futurs, index, collections,
-  JSON, Markdown, recherche multicritère et couverture 100 % sont en place.
-- À renforcer (Nabil) : une vraie **vue Future Log** (lister les mois à venir et leurs tâches
-  planifiées, avec son rendu rapid logging / Markdown) ; aujourd'hui seule `planifier` existe.
-- Corrigé : la CI vérifie aussi `exemples/` ; un test garantit que le diagramme Mermaid du README
-  reste identique à `diagramme_mermaid()`.
-
-## README final (à compléter en session 4)
-Présentation, installation (conda + pip), exemple d'utilisation de l'API, lancer les tests,
-structure du projet, diagramme Mermaid de la machine à états, « Choix de conception » (table de
-transitions, fatigue de migration, uuid, dict pour les entrées, JSON plutôt que pickle, écriture
-atomique), répartition du travail.
+### Mardi 15
+- [x] Ibrahim : tout revérifier (couverture à 100 %, flake8, pydocstyle, doc), installer la
+      bibliothèque dans un environnement neuf et lancer la démo
+- [ ] Nabil : ajouter une vraie vue Future Log (les mois à venir et ce qui y est planifié,
+      en texte et en Markdown) ; pour l'instant on a seulement `planifier`
+- [ ] Yannis et Nabil : relire leur code et corriger ce qui doit l'être
+- [ ] Ibrahim : passer en 1.0.0, tag `v1.0.0`, release GitHub
+- [ ] Envoyer le lien du dépôt au prof
