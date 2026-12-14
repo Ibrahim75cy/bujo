@@ -34,7 +34,10 @@ def journal() -> Journal:
     journal.planifier(journal.ajouter_tache("Vacances", jour=LUNDI).id, LUNDI.year + 1, 6)
     journal.ajouter_evenement("Partiel", LUNDI, time(9, 30), "amphi A")
     journal.ajouter_evenement("Anniversaire", MARDI)
-    journal.ajouter_note("Idée de projet", jour=MARDI, signifiants=[Signifiant.IDEE])
+    note = journal.ajouter_note("Idée de projet", jour=MARDI, signifiants=[Signifiant.IDEE])
+    journal.creer_collection("Projet")
+    journal.ajouter_a_collection("Projet", note.id)
+    journal.creer_collection("Vide")
     return journal
 
 
@@ -167,7 +170,8 @@ def valide() -> dict[str, Any]:
         Dictionnaire au format de fichier.
     """
     journal = Journal()
-    journal.ajouter_tache("T", jour=LUNDI)
+    journal.ajouter_a_collection(journal.creer_collection("C").nom,
+                                 journal.ajouter_tache("T", jour=LUNDI).id)
     return journal_vers_dict(journal)
 
 
@@ -187,6 +191,15 @@ def valide() -> dict[str, Any]:
     lambda d: d["entrees"][0]["entree"].pop("nom"),
     lambda d: d["entrees"][0]["entree"].update(date_log="hier"),
     lambda d: d["entrees"].append(d["entrees"][0]),
+    lambda d: d.update(collections={}),
+    lambda d: d["collections"].append(["C"]),
+    lambda d: d["collections"][0].pop("nom"),
+    lambda d: d["collections"][0].update(nom=3),
+    lambda d: d["collections"][0].update(entrees="id"),
+    lambda d: d["collections"][0].update(nom=" "),
+    lambda d: d["collections"].append(d["collections"][0]),
+    lambda d: d["collections"][0]["entrees"].append("absent"),
+    lambda d: d["collections"][0]["entrees"].append(7),
 ])
 def test_contenu_invalide(tmp_path: Path, abimer: Any) -> None:
     """Chaque type de corruption (racine, types, champs, doublons) lève BujoError."""
@@ -208,3 +221,11 @@ def test_erreur_journalisee(tmp_path: Path, caplog: pytest.LogCaptureFixture) ->
 def test_journal_depuis_dict_valide() -> None:
     """journal_depuis_dict reconstruit un journal depuis un dictionnaire en mémoire."""
     assert len(journal_depuis_dict(valide())) == 1
+
+
+def test_aller_retour_collections(journal: Journal, tmp_path: Path) -> None:
+    """Les collections, leurs entrées et leur ordre sont conservés."""
+    relu = charger(sauvegarder(journal, tmp_path / "j.json"))
+    assert [c.nom for c in relu.collections] == ["Projet", "Vide"]
+    assert relu.collection("Projet").ids == journal.collection("Projet").ids
+    assert relu.index() == journal.index()
