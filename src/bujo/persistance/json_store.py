@@ -20,7 +20,8 @@ Format (``version`` 1)::
     {
       "version": 1,
       "max_migrations": 3,
-      "entrees": [{"rangement": "jour", "entree": {...to_dict()...}}, ...]
+      "entrees": [{"rangement": "jour", "entree": {...to_dict()...}}, ...],
+      "collections": [{"nom": "Projet", "entrees": ["<id>", ...]}, ...]
     }
 """
 
@@ -41,10 +42,15 @@ logger = logging.getLogger(__name__)
 VERSION_FORMAT: int = 1
 
 #: Champs attendus à la racine du fichier.
-CHAMPS_RACINE: frozenset[str] = frozenset({"version", "max_migrations", "entrees"})
+CHAMPS_RACINE: frozenset[str] = frozenset(
+    {"version", "max_migrations", "entrees", "collections"}
+)
 
 #: Champs attendus pour chaque élément de la liste ``entrees``.
 CHAMPS_ELEMENT: frozenset[str] = frozenset({"rangement", "entree"})
+
+#: Champs attendus pour chaque collection.
+CHAMPS_COLLECTION: frozenset[str] = frozenset({"nom", "entrees"})
 
 
 def journal_vers_dict(journal: Journal) -> dict[str, Any]:
@@ -62,6 +68,10 @@ def journal_vers_dict(journal: Journal) -> dict[str, Any]:
         "entrees": [
             {"rangement": journal.rangement(entree.id), "entree": entree.to_dict()}
             for entree in journal.entrees
+        ],
+        "collections": [
+            {"nom": collection.nom, "entrees": collection.ids}
+            for collection in journal.collections
         ],
     }
 
@@ -149,7 +159,33 @@ def journal_depuis_dict(donnees: Any) -> Journal:
         if element["rangement"] not in RANGEMENTS:
             raise BujoError(f"{contexte} : rangement inconnu {element['rangement']!r}.")
         journal.inserer(entree_depuis_dict(element["entree"]), element["rangement"])
+    _charger_collections(journal, donnees["collections"])
     return journal
+
+
+def _charger_collections(journal: Journal, collections: Any) -> None:
+    """Recrée les collections relues dans le fichier.
+
+    Args:
+        journal: Journal déjà rempli de ses entrées.
+        collections: Valeur du champ ``collections`` (non fiable).
+
+    Raises:
+        BujoError: Si le format est invalide ou si une collection cite une
+            entrée absente du journal.
+    """
+    if not isinstance(collections, list):
+        raise BujoError("Le champ « collections » doit être une liste.")
+    for numero, element in enumerate(collections, start=1):
+        contexte = f"La collection n° {numero}"
+        _verifier_champs(element, CHAMPS_COLLECTION, contexte)
+        if not isinstance(element["nom"], str) or not isinstance(element["entrees"], list):
+            raise BujoError(f"{contexte} : nom (texte) et entrees (liste) attendus.")
+        journal.creer_collection(element["nom"])
+        for entree_id in element["entrees"]:
+            if not isinstance(entree_id, str) or entree_id not in journal:
+                raise BujoError(f"{contexte} cite une entrée inconnue : {entree_id!r}.")
+            journal.ajouter_a_collection(element["nom"], entree_id)
 
 
 def charger(chemin: str | Path) -> Journal:
