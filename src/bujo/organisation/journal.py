@@ -27,6 +27,7 @@ from bujo.entrees.signifiants import Signifiant
 from bujo.entrees.tache import Tache
 from bujo.entrees.migration import verifier_fatigue
 from bujo.exceptions import (
+    BujoError,
     DateInvalideError,
     EntreeIntrouvableError,
     MigrationFatigueError,
@@ -40,6 +41,9 @@ logger = logging.getLogger(__name__)
 
 # Un emplacement est l'endroit où une entrée est rangée : un jour ou un mois.
 Emplacement = DailyLog | MonthlyLog
+
+#: Rangements possibles d'une entrée : dans la page d'un jour ou dans un mois (Future Log).
+RANGEMENTS: tuple[str, str] = ("jour", "mois")
 
 
 class Journal:
@@ -227,6 +231,49 @@ class Journal:
         except KeyError:
             logger.error("Entrée introuvable : %s", entree_id)
             raise EntreeIntrouvableError(entree_id) from None
+
+    def rangement(self, entree_id: str) -> str:
+        """Indique où une entrée est rangée : dans un jour ou directement dans un mois.
+
+        Une tâche planifiée (Future Log) est rangée dans un mois ; toutes les
+        autres entrées sont rangées dans la page d'un jour.
+
+        Args:
+            entree_id: Identifiant de l'entrée.
+
+        Returns:
+            ``"jour"`` ou ``"mois"``.
+
+        Raises:
+            EntreeIntrouvableError: Si l'identifiant est inconnu.
+        """
+        self.trouver(entree_id)
+        return "mois" if isinstance(self._emplacements[entree_id], MonthlyLog) else "jour"
+
+    def inserer(self, entree: Entree, rangement: str = "jour") -> None:
+        """Insère une entrée déjà construite, par exemple relue depuis un fichier.
+
+        Contrairement à ``ajouter_tache`` et aux autres, l'entrée garde son
+        identifiant, son état et ses dates : c'est ce qu'utilise le chargement JSON.
+
+        Args:
+            entree: Entrée à insérer.
+            rangement: ``"jour"`` (Daily Log de sa date) ou ``"mois"`` (Monthly Log).
+
+        Raises:
+            ValueError: Si le rangement n'est ni ``"jour"`` ni ``"mois"``.
+            BujoError: Si une entrée de même identifiant est déjà dans le journal.
+        """
+        if rangement not in RANGEMENTS:
+            raise ValueError(f"Rangement inconnu : {rangement!r} (attendu : jour ou mois).")
+        if entree.id in self._index:
+            logger.error("Identifiant déjà utilisé : %s", entree.id)
+            raise BujoError(f"L'identifiant {entree.id} est déjà utilisé dans le journal.")
+        jour = entree.date_log
+        emplacement = (self.daily_log(jour) if rangement == "jour"
+                       else self.monthly_log(jour.year, jour.month))
+        self._ranger(entree, emplacement)
+        logger.debug("Entrée %s insérée (%s du %s)", entree.id, rangement, jour)
 
     @property
     def entrees(self) -> list[Entree]:
