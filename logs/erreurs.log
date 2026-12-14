@@ -1,0 +1,7 @@
+2026-12-14 19:27:19,079 | ERROR    | bujo.entrees.etats | Transition interdite : Action.ABANDONNER depuis EtatTache.TERMINEE
+2026-12-14 19:27:19,079 | ERROR    | bujo.organisation.journal | Impossible d'abandonner e1a981e6-3fd0-439b-b4c5-0276c95168b3 : Transition interdite : action ABANDONNER impossible depuis l'état TERMINEE.
+2026-12-14 19:27:19,079 | ERROR    | bujo.entrees.migration | Fatigue de migration : tâche 3bf93bb3-6b93-4259-bf0b-5861279cd75a migrée 3 fois.
+2026-12-14 19:27:19,079 | ERROR    | bujo.organisation.journal | Migration de 3bf93bb3-6b93-4259-bf0b-5861279cd75a refusée : Tâche 3bf93bb3-6b93-4259-bf0b-5861279cd75a migrée 3 fois : abandonnez-la ou planifiez-la.
+2026-12-14 19:27:19,079 | ERROR    | bujo.organisation.journal | Impossible de migrer 0109dcb5-a44d-40bc-9b44-1cec32c33bea : ce n'est pas une tâche
+2026-12-14 19:27:19,079 | ERROR    | bujo.organisation.journal | Entrée introuvable : identifiant-inexistant
+2026-12-14 19:27:19,102 | ERROR    | bujo.persistance.json_store | Lecture impossible de exemples\sortie\absent.json : [Errno 2] No such file or directory: 'exemples\\sortie\\absent.json'
