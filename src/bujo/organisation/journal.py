@@ -17,10 +17,11 @@ Exemple::
 """
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, time
 
 from bujo.entrees.entree import Entree
+from bujo.entrees.etats import EtatTache
 from bujo.entrees.evenement import Evenement
 from bujo.entrees.note import Note
 from bujo.entrees.signifiants import Signifiant
@@ -298,6 +299,56 @@ class Journal:
     def __repr__(self) -> str:
         """Retourne une représentation utile au débogage."""
         return f"Journal({len(self)} entrée(s), {len(self._mois)} mois)"
+
+    def rechercher(
+        self,
+        type: type[Entree] | None = None,
+        etat: EtatTache | None = None,
+        signifiant: Signifiant | None = None,
+        debut: date | None = None,
+        fin: date | None = None,
+        mot_cle: str | None = None,
+    ) -> list[Entree]:
+        """Recherche des entrées selon des critères combinables (tous doivent être vrais).
+
+        Chaque critère laissé à ``None`` est ignoré : sans aucun critère, toutes
+        les entrées sont retournées.
+
+        Args:
+            type: Classe voulue (``Tache``, ``Evenement`` ou ``Note``).
+            etat: État voulu ; seules des tâches peuvent alors correspondre.
+            signifiant: Signifiant que l'entrée doit porter.
+            debut: Première date de log incluse.
+            fin: Dernière date de log incluse.
+            mot_cle: Texte cherché dans le nom ou la description, sans tenir
+                compte des majuscules.
+
+        Returns:
+            Les entrées trouvées, triées par date de log (puis ordre d'ajout).
+
+        Raises:
+            DateInvalideError: Si ``debut`` est après ``fin``.
+        """
+        if debut is not None and fin is not None and debut > fin:
+            logger.error("Recherche du %s au %s : période invalide", debut, fin)
+            raise DateInvalideError(f"Le début ({debut}) est après la fin ({fin}).")
+        criteres: list[Callable[[Entree], bool]] = []
+        if type is not None:
+            criteres.append(lambda e: isinstance(e, type))
+        if etat is not None:
+            criteres.append(lambda e: isinstance(e, Tache) and e.etat is etat)
+        if signifiant is not None:
+            criteres.append(lambda e: e.a_signifiant(signifiant))
+        if debut is not None:
+            criteres.append(lambda e: e.date_log >= debut)
+        if fin is not None:
+            criteres.append(lambda e: e.date_log <= fin)
+        if mot_cle is not None:
+            mot = mot_cle.casefold()
+            criteres.append(lambda e: mot in e.nom.casefold() or mot in e.description.casefold())
+        trouvees = [e for e in self._index.values() if all(c(e) for c in criteres)]
+        logger.info("Recherche : %d entrée(s) trouvée(s)", len(trouvees))
+        return sorted(trouvees, key=lambda e: e.date_log)
 
     # ------------------------------------------------------------------ cycle de vie
     def _tache(self, entree_id: str) -> Tache:
