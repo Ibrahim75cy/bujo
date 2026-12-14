@@ -26,7 +26,7 @@ docs/sujet.pdf
 .vscode/
 .idea/
 
-# Logs : tous ignorés SAUF les deux fichiers exigés au rendu
+# Logs : on ignore tout sauf les deux fichiers de logs qu'on rend
 *.log
 !logs/debug.log
 !logs/erreurs.log
