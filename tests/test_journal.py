@@ -11,6 +11,7 @@ from bujo.entrees.note import Note
 from bujo.entrees.signifiants import Signifiant
 from bujo.entrees.tache import Tache
 from bujo.exceptions import (
+    BujoError,
     DateInvalideError,
     EntreeIntrouvableError,
     MigrationFatigueError,
@@ -586,3 +587,100 @@ def test_migrer_mois_inclut_les_taches_planifiees(journal: Journal) -> None:
     planifiee = journal.planifier(journal.ajouter_tache("T", jour=LUNDI).id, annee, mois)
     nouvelles = journal.migrer_mois(annee, mois)
     assert [t.origine_id for t in nouvelles] == [planifiee.id]
+
+
+# ---------------------------------------------------------------------- insertion et rangement
+def test_inserer_garde_identifiant_et_etat(journal: Journal) -> None:
+    """Une entrée insérée garde son identifiant et son état."""
+    tache = Tache("Relue", date_log=LUNDI)
+    tache.terminer()
+    journal.inserer(tache)
+    assert journal.trouver(tache.id) is tache
+    assert tache in journal.daily_log(LUNDI).entrees
+    assert journal.rangement(tache.id) == "jour"
+
+
+def test_inserer_dans_un_mois(journal: Journal) -> None:
+    """Une entrée insérée avec le rangement « mois » va dans le Monthly Log."""
+    tache = Tache("Future", date_log=date(2027, 3, 1))
+    journal.inserer(tache, "mois")
+    assert tache in journal.monthly_log(2027, 3).entrees
+    assert journal.rangement(tache.id) == "mois"
+
+
+def test_inserer_erreurs(journal: Journal) -> None:
+    """Rangement inconnu → ValueError ; identifiant déjà présent → BujoError."""
+    tache = journal.ajouter_tache("T", jour=LUNDI)
+    with pytest.raises(ValueError):
+        journal.inserer(Note("N", date_log=LUNDI), "semaine")
+    with pytest.raises(BujoError):
+        journal.inserer(tache)
+    assert len(journal) == 1
+
+
+def test_rangement_entree_inconnue(journal: Journal) -> None:
+    """Le rangement d'un identifiant inconnu lève EntreeIntrouvableError."""
+    with pytest.raises(EntreeIntrouvableError):
+        journal.rangement("absent")
+
+
+# ---------------------------------------------------------------------- recherche
+@pytest.fixture
+def journal_rempli(journal: Journal) -> Journal:
+    """Journal avec des entrées variées sur trois jours, pour la recherche."""
+    journal.ajouter_tache("Réviser Python", "chapitre POO", MARDI, [Signifiant.PRIORITE])
+    journal.terminer(journal.ajouter_tache("Courses", jour=LUNDI).id)
+    journal.ajouter_evenement("Partiel de python", MERCREDI, time(9, 0))
+    journal.ajouter_note("Idée", "réviser avec Nabil", LUNDI, [Signifiant.IDEE])
+    return journal
+
+
+def noms(entrees: list) -> list[str]:
+    """Retourne les noms d'une liste d'entrées.
+
+    Args:
+        entrees: Entrées trouvées.
+
+    Returns:
+        Leurs noms, dans le même ordre.
+    """
+    return [e.nom for e in entrees]
+
+
+def test_rechercher_sans_critere_trie_par_date(journal_rempli: Journal) -> None:
+    """Sans critère, toutes les entrées sont retournées, triées par date de log."""
+    attendu = ["Courses", "Idée", "Réviser Python", "Partiel de python"]
+    assert noms(journal_rempli.rechercher()) == attendu
+
+
+def test_rechercher_par_type_etat_signifiant(journal_rempli: Journal) -> None:
+    """Les critères de type, d'état et de signifiant filtrent correctement."""
+    assert noms(journal_rempli.rechercher(type=Evenement)) == ["Partiel de python"]
+    assert noms(journal_rempli.rechercher(etat=EtatTache.TERMINEE)) == ["Courses"]
+    assert noms(journal_rempli.rechercher(signifiant=Signifiant.IDEE)) == ["Idée"]
+
+
+def test_rechercher_par_periode(journal_rempli: Journal) -> None:
+    """Les bornes de dates sont incluses et peuvent être utilisées seules."""
+    assert noms(journal_rempli.rechercher(debut=MARDI, fin=MARDI)) == ["Réviser Python"]
+    assert len(journal_rempli.rechercher(debut=MARDI)) == 2
+    assert len(journal_rempli.rechercher(fin=LUNDI)) == 2
+
+
+def test_rechercher_mot_cle_insensible_a_la_casse(journal_rempli: Journal) -> None:
+    """Le mot-clé est cherché dans le nom et la description, sans tenir compte de la casse."""
+    attendu = ["Réviser Python", "Partiel de python"]
+    assert noms(journal_rempli.rechercher(mot_cle="PYTHON")) == attendu
+    assert noms(journal_rempli.rechercher(mot_cle="réviser")) == ["Idée", "Réviser Python"]
+
+
+def test_rechercher_criteres_combines(journal_rempli: Journal) -> None:
+    """Plusieurs critères se combinent (ET logique)."""
+    assert noms(journal_rempli.rechercher(type=Tache, mot_cle="python")) == ["Réviser Python"]
+    assert journal_rempli.rechercher(type=Note, etat=EtatTache.A_FAIRE) == []
+
+
+def test_rechercher_periode_invalide(journal: Journal) -> None:
+    """Un début postérieur à la fin lève DateInvalideError."""
+    with pytest.raises(DateInvalideError):
+        journal.rechercher(debut=MARDI, fin=LUNDI)
