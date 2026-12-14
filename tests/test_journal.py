@@ -11,6 +11,7 @@ from bujo.entrees.note import Note
 from bujo.entrees.signifiants import Signifiant
 from bujo.entrees.tache import Tache
 from bujo.exceptions import (
+    BujoError,
     DateInvalideError,
     EntreeIntrouvableError,
     MigrationFatigueError,
@@ -586,3 +587,38 @@ def test_migrer_mois_inclut_les_taches_planifiees(journal: Journal) -> None:
     planifiee = journal.planifier(journal.ajouter_tache("T", jour=LUNDI).id, annee, mois)
     nouvelles = journal.migrer_mois(annee, mois)
     assert [t.origine_id for t in nouvelles] == [planifiee.id]
+
+
+# ---------------------------------------------------------------------- insertion et rangement
+def test_inserer_garde_identifiant_et_etat(journal: Journal) -> None:
+    """Une entrée insérée garde son identifiant et son état."""
+    tache = Tache("Relue", date_log=LUNDI)
+    tache.terminer()
+    journal.inserer(tache)
+    assert journal.trouver(tache.id) is tache
+    assert tache in journal.daily_log(LUNDI).entrees
+    assert journal.rangement(tache.id) == "jour"
+
+
+def test_inserer_dans_un_mois(journal: Journal) -> None:
+    """Une entrée insérée avec le rangement « mois » va dans le Monthly Log."""
+    tache = Tache("Future", date_log=date(2027, 3, 1))
+    journal.inserer(tache, "mois")
+    assert tache in journal.monthly_log(2027, 3).entrees
+    assert journal.rangement(tache.id) == "mois"
+
+
+def test_inserer_erreurs(journal: Journal) -> None:
+    """Rangement inconnu → ValueError ; identifiant déjà présent → BujoError."""
+    tache = journal.ajouter_tache("T", jour=LUNDI)
+    with pytest.raises(ValueError):
+        journal.inserer(Note("N", date_log=LUNDI), "semaine")
+    with pytest.raises(BujoError):
+        journal.inserer(tache)
+    assert len(journal) == 1
+
+
+def test_rangement_entree_inconnue(journal: Journal) -> None:
+    """Le rangement d'un identifiant inconnu lève EntreeIntrouvableError."""
+    with pytest.raises(EntreeIntrouvableError):
+        journal.rangement("absent")
