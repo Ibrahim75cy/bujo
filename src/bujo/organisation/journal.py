@@ -35,6 +35,7 @@ from bujo.exceptions import (
     MigrationInterditeError,
     TransitionInterditeError,
 )
+from bujo.organisation.collection import Collection
 from bujo.organisation.daily_log import DailyLog, filtrer_a_faire
 from bujo.organisation.monthly_log import MonthlyLog
 
@@ -74,6 +75,7 @@ class Journal:
         self._mois: dict[tuple[int, int], MonthlyLog] = {}
         self._index: dict[str, Entree] = {}
         self._emplacements: dict[str, Emplacement] = {}
+        self._collections: dict[str, Collection] = {}
 
     # ------------------------------------------------------------------ propriétés
     @property
@@ -419,6 +421,7 @@ class Journal:
     def supprimer(self, entree_id: str) -> Entree:
         """Supprime une entrée de son log et de l'index.
 
+        L'entrée est aussi retirée des collections qui la contenaient.
         Supprimer une tâche migrée coupe sa chaîne de migrations :
         :meth:`historique_migrations` s'arrête alors à ce maillon manquant.
 
@@ -434,6 +437,9 @@ class Journal:
         entree = self.trouver(entree_id)
         self._emplacements.pop(entree_id).retirer(entree_id)
         del self._index[entree_id]
+        for collection in self._collections.values():
+            if entree_id in collection:
+                collection.retirer(entree_id)
         logger.info("Entrée supprimée : %s (%s)", entree.nom, entree_id)
         return entree
 
@@ -658,3 +664,97 @@ class Journal:
         logger.info("Tâche planifiée en %02d/%s : %s (%s -> %s)",
                     mois, annee, ancienne.nom, ancienne.id, nouvelle.id)
         return nouvelle
+
+    # ------------------------------------------------------------------ collections
+    @property
+    def collections(self) -> list[Collection]:
+        """Collections du journal, dans l'ordre de création."""
+        return list(self._collections.values())
+
+    def creer_collection(self, nom: str) -> Collection:
+        """Crée une collection personnalisée vide.
+
+        Args:
+            nom: Nom de la collection, unique dans le journal.
+
+        Returns:
+            La collection créée.
+
+        Raises:
+            NomVideError: Si le nom est vide.
+            BujoError: Si une collection porte déjà ce nom.
+        """
+        collection = Collection(nom)
+        if collection.nom in self._collections:
+            logger.error("Collection déjà existante : %s", collection.nom)
+            raise BujoError(f"La collection « {collection.nom} » existe déjà.")
+        self._collections[collection.nom] = collection
+        logger.info("Collection créée : %s", collection.nom)
+        return collection
+
+    def collection(self, nom: str) -> Collection:
+        """Retourne une collection d'après son nom.
+
+        Args:
+            nom: Nom de la collection.
+
+        Returns:
+            La collection.
+
+        Raises:
+            BujoError: Si aucune collection ne porte ce nom.
+        """
+        cle = nom.strip() if isinstance(nom, str) else nom
+        try:
+            return self._collections[cle]
+        except KeyError:
+            logger.error("Collection introuvable : %r", nom)
+            raise BujoError(f"Aucune collection nommée {nom!r}.") from None
+
+    def ajouter_a_collection(self, nom: str, entree_id: str) -> None:
+        """Ajoute une entrée du journal à une collection.
+
+        Args:
+            nom: Nom de la collection.
+            entree_id: Identifiant de l'entrée.
+
+        Raises:
+            BujoError: Si la collection n'existe pas.
+            EntreeIntrouvableError: Si l'entrée n'est pas dans le journal.
+        """
+        collection = self.collection(nom)
+        entree = self.trouver(entree_id)
+        collection.ajouter(entree_id)
+        logger.info("« %s » ajoutée à la collection %s", entree.nom, collection.nom)
+
+    def entrees_collection(self, nom: str) -> list[Entree]:
+        """Retourne les entrées d'une collection, dans l'ordre d'ajout.
+
+        Args:
+            nom: Nom de la collection.
+
+        Returns:
+            Les entrées de la collection.
+
+        Raises:
+            BujoError: Si la collection n'existe pas.
+        """
+        return [self._index[entree_id] for entree_id in self.collection(nom)]
+
+    # ------------------------------------------------------------------ index
+    def index(self) -> dict[str, list[str]]:
+        """Retourne la table des matières du journal (l'« Index » du Bullet Journal).
+
+        Seules les pages qui contiennent au moins une entrée y figurent.
+
+        Returns:
+            Un dictionnaire à trois clés : ``"mois"`` (``"MM/AAAA"``), ``"jours"``
+            (dates ISO ``"AAAA-MM-JJ"``) et ``"collections"`` (noms avec leur
+            nombre d'entrées), chacune triée dans l'ordre chronologique ou de création.
+        """
+        mois = [log for log in self.monthly_logs if log.toutes_les_entrees()]
+        return {
+            "mois": [f"{log.mois:02d}/{log.annee}" for log in mois],
+            "jours": [jour.date.isoformat() for log in mois for jour in log.jours if len(jour)],
+            "collections": [f"{c.nom} ({len(c)})" for c in self._collections.values()],
+        }
