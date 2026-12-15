@@ -60,7 +60,7 @@ garder l'après-midi en réserve si quelque chose casse.
 ### Mardi 15
 - [x] Ibrahim : tout revérifier (couverture à 100 %, flake8, pydocstyle, doc), installer la
       bibliothèque dans un environnement neuf et lancer la démo
-- [ ] Nabil : ajouter une vraie vue Future Log (les mois à venir et ce qui y est planifié,
+- [x] Nabil : ajouter une vraie vue Future Log (les mois à venir et ce qui y est planifié,
       en texte et en Markdown) ; pour l'instant on a seulement `planifier`
 - [ ] Yannis et Nabil : relire leur code et corriger ce qui doit l'être
 - [ ] Ibrahim : passer en 1.0.0, tag `v1.0.0`, release GitHub
