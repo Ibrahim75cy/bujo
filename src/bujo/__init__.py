@@ -49,7 +49,7 @@ from bujo.persistance.json_store import charger, sauvegarder
 # « No handlers could be found » si l'application ne configure aucun log.
 logging.getLogger(__name__).addHandler(logging.NullHandler())
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     # Entrées
