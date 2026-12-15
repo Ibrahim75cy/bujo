@@ -7,6 +7,7 @@ import pytest
 from bujo.affichage.rapid_logging import (
     PAGE_VIDE,
     ligne,
+    rendu_future_log,
     rendu_jour,
     rendu_mois,
     titre_jour,
@@ -16,6 +17,7 @@ from bujo.entrees.evenement import Evenement
 from bujo.entrees.note import Note
 from bujo.entrees.signifiants import Signifiant
 from bujo.entrees.tache import Tache
+from bujo.organisation.future_log import FutureLog
 from bujo.organisation.journal import Journal
 
 LUNDI = date(2026, 12, 14)
@@ -89,3 +91,17 @@ def test_rendu_mois() -> None:
 def test_rendu_mois_vide() -> None:
     """Un mois sans entrée l'indique clairement."""
     assert rendu_mois(Journal().monthly_log(2027, 1)) == f"Janvier 2027\n{'=' * 12}\n{PAGE_VIDE}"
+
+
+def test_rendu_future_log() -> None:
+    """Le Future Log affiche chaque mois à venir, vide ou avec ses tâches planifiées."""
+    journal = Journal()
+    tache = journal.ajouter_tache("Réserver les vacances", jour=LUNDI,
+                                  signifiants=[Signifiant.PRIORITE])
+    journal.planifier(tache.id, 2027, 2)
+    texte = rendu_future_log(FutureLog(journal, 2027, 1, nb_mois=2))
+    assert texte == "\n".join([
+        "Future Log", "==========",
+        "", "Janvier 2027", f"  {PAGE_VIDE}",
+        "", "Février 2027", "  *• Réserver les vacances",
+    ])

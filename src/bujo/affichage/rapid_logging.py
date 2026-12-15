@@ -20,6 +20,7 @@ from datetime import date
 from bujo.entrees.entree import Entree
 from bujo.entrees.evenement import Evenement
 from bujo.organisation.daily_log import DailyLog
+from bujo.organisation.future_log import FutureLog
 from bujo.organisation.monthly_log import MonthlyLog
 
 #: Noms des jours de la semaine, du lundi (0) au dimanche (6).
@@ -129,4 +130,31 @@ def rendu_mois(monthly_log: MonthlyLog) -> str:
         texte += ["", titre_jour(daily_log.date), *lignes(daily_log.entrees, "  ")]
     if not monthly_log.entrees and not jours:
         texte.append(PAGE_VIDE)
+    return "\n".join(texte)
+
+
+def rendu_future_log(future_log: FutureLog) -> str:
+    """Retourne le rendu texte d'un Future Log : un bloc par mois à venir.
+
+    Chaque mois affiche les tâches qui y sont planifiées, ou « (aucune entrée) ».
+    Exemple::
+
+        Future Log
+        ==========
+
+        Janvier 2027
+          (aucune entrée)
+
+        Février 2027
+          • Réserver les vacances
+
+    Args:
+        future_log: Vue des mois à venir.
+
+    Returns:
+        Le texte du Future Log.
+    """
+    texte = ["Future Log", "=========="]
+    for annee, mois, entrees in future_log.pages():
+        texte += ["", titre_mois(annee, mois), *lignes(entrees, "  ")]
     return "\n".join(texte)
