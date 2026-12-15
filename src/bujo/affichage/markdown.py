@@ -21,6 +21,7 @@ from bujo.affichage.rapid_logging import PAGE_VIDE, ligne, titre_jour, titre_moi
 from bujo.entrees.entree import Entree
 from bujo.exceptions import BujoError
 from bujo.organisation.daily_log import DailyLog
+from bujo.organisation.future_log import FutureLog
 from bujo.organisation.monthly_log import MonthlyLog
 
 logger = logging.getLogger(__name__)
@@ -117,6 +118,27 @@ def markdown_mois(monthly_log: MonthlyLog, chemin: str | Path | None = None) -> 
         lignes += ["", f"## {titre_jour(daily_log.date)}", "", *_liste(daily_log.entrees)]
     if not monthly_log.entrees and not jours:
         lignes += ["", f"_{PAGE_VIDE}_"]
+    texte = "\n".join(lignes) + "\n"
+    _ecrire(texte, chemin)
+    return texte
+
+
+def markdown_future_log(future_log: FutureLog, chemin: str | Path | None = None) -> str:
+    """Exporte un Future Log en Markdown : une section par mois à venir.
+
+    Args:
+        future_log: Vue des mois à venir.
+        chemin: Fichier où écrire le résultat (optionnel).
+
+    Returns:
+        Le texte Markdown.
+
+    Raises:
+        BujoError: Si ``chemin`` est donné et ne peut pas être écrit.
+    """
+    lignes = ["# Future Log"]
+    for annee, mois, entrees in future_log.pages():
+        lignes += ["", f"## {titre_mois(annee, mois)}", "", *_liste(entrees)]
     texte = "\n".join(lignes) + "\n"
     _ecrire(texte, chemin)
     return texte

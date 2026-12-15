@@ -33,8 +33,8 @@ Toute l'API publique s'importe directement depuis `bujo` :
 from datetime import date, time
 
 from bujo import (
-    Journal, MigrationFatigueError, Signifiant, charger, configurer_logs,
-    markdown_mois, rendu_jour, sauvegarder,
+    FutureLog, Journal, MigrationFatigueError, Signifiant, charger, configurer_logs,
+    markdown_mois, rendu_future_log, rendu_jour, sauvegarder,
 )
 
 configurer_logs("logs")                      # logs/debug.log et logs/erreurs.log
@@ -53,6 +53,7 @@ copie = journal.migrer(sport.id, date(2026, 12, 15))   # nouvelle tâche, l'anci
 journal.planifier(copie.id, 2027, 2)         # Future Log : la tâche part en février 2027
 
 print(rendu_jour(journal.daily_log(jour)))   # rendu « rapid logging »
+print(rendu_future_log(FutureLog(journal, 2027, 1)))   # les 6 mois à venir
 for entree in journal.rechercher(signifiant=Signifiant.PRIORITE):
     print(entree)
 
