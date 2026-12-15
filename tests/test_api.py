@@ -23,7 +23,8 @@ def test_all_sans_doublon() -> None:
     ["Entree", "Tache", "Evenement", "Note", "EtatTache", "Action", "Signifiant",
      "DailyLog", "MonthlyLog", "Journal", "entree_depuis_dict", "BujoError",
      "configurer_logs", "fermer_logs", "Collection", "sauvegarder", "charger",
-     "rendu_jour", "rendu_mois", "markdown_jour", "markdown_mois"],
+     "rendu_jour", "rendu_mois", "markdown_jour", "markdown_mois",
+     "FutureLog", "rendu_future_log", "markdown_future_log"],
 )
 def test_noms_attendus_exposes(nom: str) -> None:
     """Les éléments principaux de l'API sont importables depuis ``bujo``.

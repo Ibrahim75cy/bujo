@@ -30,6 +30,8 @@ Organisation
 
 .. automodule:: bujo.organisation.monthly_log
 
+.. automodule:: bujo.organisation.future_log
+
 .. automodule:: bujo.organisation.journal
 
 Exceptions

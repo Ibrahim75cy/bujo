@@ -5,10 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from bujo.affichage.markdown import element_liste, markdown_jour, markdown_mois
+from bujo.affichage.markdown import (
+    element_liste,
+    markdown_future_log,
+    markdown_jour,
+    markdown_mois,
+)
 from bujo.entrees.signifiants import Signifiant
 from bujo.entrees.tache import Tache
 from bujo.exceptions import BujoError
+from bujo.organisation.future_log import FutureLog
 from bujo.organisation.journal import Journal
 
 LUNDI = date(2026, 12, 14)
@@ -72,3 +78,18 @@ def test_ecriture_impossible(journal: Journal, tmp_path: Path) -> None:
     """Un dossier inexistant lève BujoError."""
     with pytest.raises(BujoError):
         markdown_jour(journal.daily_log(LUNDI), tmp_path / "absent" / "jour.md")
+
+
+def test_markdown_future_log(tmp_path: Path) -> None:
+    """Le Future Log s'exporte avec une section par mois, même vide, et s'écrit en fichier."""
+    journal = Journal()
+    tache = journal.ajouter_tache("Réserver les vacances", jour=date(2026, 12, 14),
+                                  signifiants=[Signifiant.PRIORITE])
+    journal.planifier(tache.id, 2027, 1)
+    chemin = tmp_path / "future_log.md"
+    texte = markdown_future_log(FutureLog(journal, 2026, 12, nb_mois=2), chemin)
+    assert texte == (
+        "# Future Log\n\n## Décembre 2026\n\n_(aucune entrée)_\n"
+        "\n## Janvier 2027\n\n- \\*• Réserver les vacances\n"
+    )
+    assert chemin.read_text(encoding="utf-8") == texte

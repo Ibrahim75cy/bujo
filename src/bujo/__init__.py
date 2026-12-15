@@ -2,7 +2,7 @@
 
 Ce package expose l'API publique de la bibliothèque : les entrées (tâches,
 événements, notes), leurs états et signifiants, l'organisation en Daily Log et
-Monthly Log, le Journal et ses collections, la sauvegarde JSON, les rendus texte
+Monthly Log, le Future Log, le Journal et ses collections, la sauvegarde JSON, les rendus texte
 (rapid logging) et Markdown, les exceptions et la configuration des logs. Tout ce qui est
 listé dans ``__all__`` s'importe directement depuis ``bujo``::
 
@@ -15,8 +15,8 @@ messages via le module ``logging`` et l'application cliente choisit où les
 
 import logging
 
-from bujo.affichage.markdown import markdown_jour, markdown_mois
-from bujo.affichage.rapid_logging import rendu_jour, rendu_mois
+from bujo.affichage.markdown import markdown_future_log, markdown_jour, markdown_mois
+from bujo.affichage.rapid_logging import rendu_future_log, rendu_jour, rendu_mois
 from bujo.entrees import (
     Action,
     Entree,
@@ -40,6 +40,7 @@ from bujo.exceptions import (
 from bujo.journalisation import configurer_logs, fermer_logs
 from bujo.organisation.collection import Collection
 from bujo.organisation.daily_log import DailyLog
+from bujo.organisation.future_log import FutureLog
 from bujo.organisation.journal import Journal
 from bujo.organisation.monthly_log import MonthlyLog
 from bujo.persistance.json_store import charger, sauvegarder
@@ -64,14 +65,17 @@ __all__ = [
     # Organisation
     "Collection",
     "DailyLog",
+    "FutureLog",
     "Journal",
     "MonthlyLog",
     # Persistance
     "charger",
     "sauvegarder",
     # Affichage
+    "markdown_future_log",
     "markdown_jour",
     "markdown_mois",
+    "rendu_future_log",
     "rendu_jour",
     "rendu_mois",
     # Exceptions
