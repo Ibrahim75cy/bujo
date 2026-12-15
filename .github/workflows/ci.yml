@@ -1,10 +1,9 @@
 name: CI
 
 on:
-  # Sur main uniquement pour les push : les branches de travail sont
-  # testées via leur PR, ce qui évite deux exécutions identiques.
+  # À chaque push, sur toutes les branches, comme le demande le sujet ;
+  # les pull requests sont aussi vérifiées avant leur merge.
   push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
