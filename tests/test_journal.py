@@ -729,3 +729,15 @@ def test_rechercher_periode_invalide(journal: Journal) -> None:
     """Un début postérieur à la fin lève DateInvalideError."""
     with pytest.raises(DateInvalideError):
         journal.rechercher(debut=MARDI, fin=LUNDI)
+
+
+@pytest.mark.parametrize("mot_cle", [5, ["python"], b"python"])
+def test_rechercher_mot_cle_invalide(journal_rempli: Journal, mot_cle: object) -> None:
+    """Un mot-clé qui n'est pas une chaîne lève TypeError avec un message clair.
+
+    Args:
+        journal_rempli: Journal contenant quelques entrées.
+        mot_cle: Mot-clé invalide.
+    """
+    with pytest.raises(TypeError, match="mot-clé doit être une chaîne"):
+        journal_rempli.rechercher(mot_cle=mot_cle)  # type: ignore[arg-type]

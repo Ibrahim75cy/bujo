@@ -331,7 +331,13 @@ class Journal:
 
         Raises:
             DateInvalideError: Si ``debut`` est après ``fin``.
+            TypeError: Si ``mot_cle`` n'est pas une chaîne.
         """
+        if mot_cle is not None and not isinstance(mot_cle, str):
+            logger.error("Recherche avec un mot-clé invalide : %r", mot_cle)
+            raise TypeError(
+                f"Le mot-clé doit être une chaîne, pas {mot_cle.__class__.__name__}."
+            )
         if debut is not None and fin is not None and debut > fin:
             logger.error("Recherche du %s au %s : période invalide", debut, fin)
             raise DateInvalideError(f"Le début ({debut}) est après la fin ({fin}).")
