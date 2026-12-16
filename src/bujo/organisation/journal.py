@@ -18,7 +18,7 @@ Exemple::
 
 import logging
 from collections.abc import Callable, Iterable
-from datetime import date, time
+from datetime import date, datetime, time
 
 from bujo.entrees.entree import Entree
 from bujo.entrees.etats import EtatTache
@@ -605,9 +605,16 @@ class Journal:
             Les nouvelles tâches créées.
 
         Raises:
-            DateInvalideError: Si ``vers`` n'est pas postérieur à ``de``.
+            DateInvalideError: Si ``de`` ou ``vers`` ne sont pas des dates, ou si
+                ``vers`` n'est pas postérieur à ``de``.
         """
-        if not isinstance(vers, date) or vers <= de:
+        for nom, valeur in (("de", de), ("vers", vers)):
+            if not isinstance(valeur, date) or isinstance(valeur, datetime):
+                logger.error("Migration de jour refusée : %s invalide (%r)", nom, valeur)
+                raise DateInvalideError(
+                    f"{nom} doit être une date (datetime.date), pas {valeur!r}."
+                )
+        if vers <= de:
             logger.error("Migration du %s vers %r refusée", de, vers)
             raise DateInvalideError(f"Le jour cible doit être après le {de} (reçu : {vers!r}).")
         nouvelles = self._migrer_plusieurs(self.daily_log(de).taches_a_faire(), vers)

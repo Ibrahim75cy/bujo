@@ -1,7 +1,7 @@
 """Tests du Journal : ajout, cycle de vie, migration, fatigue et planification."""
 
 import logging
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 
@@ -516,6 +516,31 @@ def test_migrer_jour_date_invalide(journal: Journal, vers: object) -> None:
     journal.ajouter_tache("T", jour=LUNDI)
     with pytest.raises(DateInvalideError):
         journal.migrer_jour(LUNDI, vers)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("de", "vers"),
+    [
+        ("2026-12-14", MARDI),
+        (None, MARDI),
+        (datetime(2026, 12, 14, 8, 0), MARDI),
+        (LUNDI, datetime(2026, 12, 15, 8, 0)),
+        (LUNDI, None),
+    ],
+    ids=["de-texte", "de-none", "de-datetime", "vers-datetime", "vers-none"],
+)
+def test_migrer_jour_types_invalides(journal: Journal, de: object, vers: object) -> None:
+    """Un ``de`` ou un ``vers`` qui n'est pas une date lève DateInvalideError.
+
+    Args:
+        journal: Journal vide.
+        de: Jour de départ, éventuellement invalide.
+        vers: Jour cible, éventuellement invalide.
+    """
+    tache = journal.ajouter_tache("T", jour=LUNDI)
+    with pytest.raises(DateInvalideError, match="doit être une date"):
+        journal.migrer_jour(de, vers)  # type: ignore[arg-type]
+    assert tache.etat is EtatTache.A_FAIRE
 
 
 def test_migrer_jour_laisse_les_taches_fatiguees() -> None:
