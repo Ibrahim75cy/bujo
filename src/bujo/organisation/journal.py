@@ -305,7 +305,7 @@ class Journal:
 
     def rechercher(
         self,
-        type: type[Entree] | None = None,
+        type_entree: type[Entree] | None = None,
         etat: EtatTache | None = None,
         signifiant: Signifiant | None = None,
         debut: date | None = None,
@@ -318,7 +318,7 @@ class Journal:
         les entrées sont retournées.
 
         Args:
-            type: Classe voulue (``Tache``, ``Evenement`` ou ``Note``).
+            type_entree: Classe voulue (``Tache``, ``Evenement`` ou ``Note``).
             etat: État voulu ; seules des tâches peuvent alors correspondre.
             signifiant: Signifiant que l'entrée doit porter.
             debut: Première date de log incluse.
@@ -336,14 +336,14 @@ class Journal:
         if mot_cle is not None and not isinstance(mot_cle, str):
             logger.error("Recherche avec un mot-clé invalide : %r", mot_cle)
             raise TypeError(
-                f"Le mot-clé doit être une chaîne, pas {mot_cle.__class__.__name__}."
+                f"Le mot-clé doit être une chaîne, pas {type(mot_cle).__name__}."
             )
         if debut is not None and fin is not None and debut > fin:
             logger.error("Recherche du %s au %s : période invalide", debut, fin)
             raise DateInvalideError(f"Le début ({debut}) est après la fin ({fin}).")
         criteres: list[Callable[[Entree], bool]] = []
-        if type is not None:
-            criteres.append(lambda e: isinstance(e, type))
+        if type_entree is not None:
+            criteres.append(lambda e: isinstance(e, type_entree))
         if etat is not None:
             criteres.append(lambda e: isinstance(e, Tache) and e.etat is etat)
         if signifiant is not None:

@@ -725,7 +725,7 @@ def test_rechercher_sans_critere_trie_par_date(journal_rempli: Journal) -> None:
 
 def test_rechercher_par_type_etat_signifiant(journal_rempli: Journal) -> None:
     """Les critères de type, d'état et de signifiant filtrent correctement."""
-    assert noms(journal_rempli.rechercher(type=Evenement)) == ["Partiel de python"]
+    assert noms(journal_rempli.rechercher(type_entree=Evenement)) == ["Partiel de python"]
     assert noms(journal_rempli.rechercher(etat=EtatTache.TERMINEE)) == ["Courses"]
     assert noms(journal_rempli.rechercher(signifiant=Signifiant.IDEE)) == ["Idée"]
 
@@ -746,8 +746,9 @@ def test_rechercher_mot_cle_insensible_a_la_casse(journal_rempli: Journal) -> No
 
 def test_rechercher_criteres_combines(journal_rempli: Journal) -> None:
     """Plusieurs critères se combinent (ET logique)."""
-    assert noms(journal_rempli.rechercher(type=Tache, mot_cle="python")) == ["Réviser Python"]
-    assert journal_rempli.rechercher(type=Note, etat=EtatTache.A_FAIRE) == []
+    trouvees = journal_rempli.rechercher(type_entree=Tache, mot_cle="python")
+    assert noms(trouvees) == ["Réviser Python"]
+    assert journal_rempli.rechercher(type_entree=Note, etat=EtatTache.A_FAIRE) == []
 
 
 def test_rechercher_periode_invalide(journal: Journal) -> None:
@@ -766,3 +767,10 @@ def test_rechercher_mot_cle_invalide(journal_rempli: Journal, mot_cle: object) -
     """
     with pytest.raises(TypeError, match="mot-clé doit être une chaîne"):
         journal_rempli.rechercher(mot_cle=mot_cle)  # type: ignore[arg-type]
+
+
+def test_rechercher_parametre_type_entree(journal_rempli: Journal) -> None:
+    """Le filtre par classe s'appelle ``type_entree`` (``type`` masquait le builtin)."""
+    assert noms(journal_rempli.rechercher(type_entree=Note)) == ["Idée"]
+    with pytest.raises(TypeError):
+        journal_rempli.rechercher(type=Note)  # type: ignore[call-arg]

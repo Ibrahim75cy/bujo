@@ -186,7 +186,7 @@ def recherche_et_collection(journal: Journal, aujourd_hui: date) -> None:
     titre("Recherche")
     for entree in journal.rechercher(signifiant=Signifiant.PRIORITE):
         print(f"Prioritaire : {entree}")
-    for entree in journal.rechercher(type=Tache, etat=EtatTache.A_FAIRE):
+    for entree in journal.rechercher(type_entree=Tache, etat=EtatTache.A_FAIRE):
         print(f"À faire : {entree} ({entree.date_log})")
     for entree in journal.rechercher(mot_cle="bullet"):
         print(f"Mot-clé « bullet » : {entree}")
