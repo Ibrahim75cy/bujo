@@ -333,10 +333,35 @@ def test_migrer_date_invalide(journal: Journal, vers: object) -> None:
         vers: Valeur de date cible invalide.
     """
     tache = journal.ajouter_tache("Tâche", jour=LUNDI)
-    with pytest.raises(DateInvalideError):
+    with pytest.raises(DateInvalideError, match="après le"):
         journal.migrer(tache.id, vers)  # type: ignore[arg-type]
     assert tache.etat is EtatTache.A_FAIRE
     assert len(journal) == 1
+
+
+@pytest.mark.parametrize("vers", [date(2027, 2, 1), date(2027, 2, 10)])
+def test_migrer_depuis_le_future_log(journal: Journal, vers: date) -> None:
+    """Une tâche rangée dans un mois peut être migrée vers le 1er de ce mois ou après.
+
+    Args:
+        journal: Journal vide.
+        vers: Jour cible, à partir du premier jour du mois.
+    """
+    tache = Tache("Renouveler le passeport", date_log=date(2027, 2, 1))
+    journal.inserer(tache, "mois")
+    nouvelle = journal.migrer(tache.id, vers)
+    assert nouvelle.date_log == vers
+    assert journal.rangement(nouvelle.id) == "jour"
+    assert tache.etat is EtatTache.MIGREE
+
+
+def test_migrer_depuis_le_future_log_avant_le_mois(journal: Journal) -> None:
+    """Une tâche du Future Log ne peut pas être migrée avant le 1er de son mois."""
+    tache = Tache("Renouveler le passeport", date_log=date(2027, 2, 1))
+    journal.inserer(tache, "mois")
+    with pytest.raises(DateInvalideError, match="à partir du"):
+        journal.migrer(tache.id, date(2027, 1, 31))
+    assert tache.etat is EtatTache.A_FAIRE
 
 
 def test_migrer_note_ou_evenement(journal: Journal) -> None:

@@ -513,7 +513,9 @@ class Journal:
 
         Args:
             entree_id: Identifiant de la tâche à migrer.
-            vers_date: Jour cible, strictement postérieur au jour de la tâche.
+            vers_date: Jour cible, strictement postérieur au jour de la tâche ;
+                pour une tâche rangée dans un mois (Future Log), tout jour à
+                partir du premier jour de ce mois est accepté.
 
         Returns:
             La nouvelle tâche.
@@ -521,16 +523,22 @@ class Journal:
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
             MigrationInterditeError: Si l'entrée est une note ou un événement.
-            DateInvalideError: Si ``vers_date`` n'est pas une date postérieure.
+            DateInvalideError: Si ``vers_date`` n'est pas une date ou est trop tôt.
             MigrationFatigueError: Si la tâche a déjà été migrée trop de fois.
             TransitionInterditeError: Si la tâche n'est pas à faire.
         """
         ancienne = self._tache_migrable(entree_id, "migrer")
-        if not isinstance(vers_date, date) or vers_date <= ancienne.date_log:
-            logger.error("Migration de %s vers %r refusée : date non postérieure au %s",
+        # Une tâche du Future Log est datée du 1er de son mois : elle peut être
+        # migrée vers n'importe quel jour du mois, y compris ce 1er.
+        depuis_un_mois = self.rangement(entree_id) == "mois"
+        if not isinstance(vers_date, date) or vers_date < ancienne.date_log or (
+            vers_date == ancienne.date_log and not depuis_un_mois
+        ):
+            logger.error("Migration de %s vers %r refusée : date trop tôt (tâche du %s)",
                          entree_id, vers_date, ancienne.date_log)
+            limite = "à partir du" if depuis_un_mois else "après le"
             raise DateInvalideError(
-                f"La migration doit aller vers un jour après le {ancienne.date_log} "
+                f"La migration doit aller vers un jour {limite} {ancienne.date_log} "
                 f"(reçu : {vers_date!r})."
             )
         try:
