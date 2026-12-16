@@ -269,6 +269,16 @@ def test_taches_en_cours(journal: Journal) -> None:
     assert journal.taches_en_cours() == [ancienne, recente]
 
 
+def test_taches_en_cours_sans_le_future_log(journal: Journal) -> None:
+    """Les tâches rangées dans un mois (Future Log) ne sont pas en cours."""
+    du_jour = journal.ajouter_tache("Du jour", jour=LUNDI)
+    future = Tache("Plus tard", date_log=date(2027, 3, 1))
+    journal.inserer(future, "mois")
+    assert journal.taches_en_cours() == [du_jour]
+    migree = journal.migrer(future.id, date(2027, 3, 1))
+    assert journal.taches_en_cours() == [du_jour, migree]
+
+
 # ---------------------------------------------------------------------- migration
 def migrer_n_fois(journal: Journal, tache: Tache, fois: int) -> Tache:
     """Migre une tâche plusieurs fois de suite, d'un jour à l'autre.

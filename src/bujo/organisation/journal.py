@@ -447,10 +447,17 @@ class Journal:
     def taches_en_cours(self) -> list[Tache]:
         """Retourne les tâches encore à faire, de la plus ancienne à la plus récente.
 
+        Seules les tâches rangées dans la page d'un jour sont prises en compte :
+        les tâches du Future Log (rangées dans un mois, voir :meth:`rangement`)
+        ne sont pas « en cours » tant qu'elles n'ont pas été migrées vers un jour.
+
         Returns:
-            Les tâches à l'état ``A_FAIRE``, triées par date de log.
+            Les tâches à l'état ``A_FAIRE`` rangées dans un jour, triées par date de log.
         """
-        taches = [e for e in self._index.values() if isinstance(e, Tache)]
+        taches = [
+            e for e in self._index.values()
+            if isinstance(e, Tache) and not isinstance(self._emplacements[e.id], MonthlyLog)
+        ]
         return sorted(filtrer_a_faire(taches), key=lambda tache: tache.date_log)
 
     # ------------------------------------------------------------------ migration
