@@ -63,10 +63,14 @@ class Entree(ABC):
         Raises:
             NomVideError: Si le nom est vide ou ne contient que des espaces.
             DateInvalideError: Si ``date_log`` n'est pas une date.
+            ValueError: Si ``entree_id`` est fourni mais n'est pas une chaîne non vide.
             TypeError: Si le nom ou la description ne sont pas des chaînes, ou
                 si un signifiant n'est pas un :class:`Signifiant`.
         """
-        self._id: str = entree_id if entree_id is not None else str(uuid.uuid4())
+        self._id: str = (
+            self._valider_identifiant(entree_id, "entree_id")
+            if entree_id is not None else str(uuid.uuid4())
+        )
         self._nom: str = self._valider_nom(nom)
         self._description: str = self._valider_description(description)
         self._date_creation: datetime = (
@@ -82,6 +86,29 @@ class Entree(ABC):
         logger.debug("Création de %s %r (id=%s)", type(self).__name__, self._nom, self._id)
 
     # ------------------------------------------------------------------ validation
+    @staticmethod
+    def _valider_identifiant(valeur: str, champ: str) -> str:
+        """Vérifie qu'un identifiant est une chaîne non vide.
+
+        Sert au rechargement d'une entrée (identifiant ou origine relus depuis
+        un fichier) : un identifiant vide ou d'un autre type ne retrouverait
+        jamais son entrée dans l'index du Journal.
+
+        Args:
+            valeur: Identifiant proposé.
+            champ: Nom du champ vérifié, pour le message d'erreur.
+
+        Returns:
+            L'identifiant validé.
+
+        Raises:
+            ValueError: Si la valeur n'est pas une chaîne ou ne contient que des espaces.
+        """
+        if not isinstance(valeur, str) or not valeur.strip():
+            logger.error("Identifiant invalide pour %s : %r", champ, valeur)
+            raise ValueError(f"{champ} doit être une chaîne non vide (reçu : {valeur!r}).")
+        return valeur
+
     @staticmethod
     def _valider_nom(nom: str) -> str:
         """Vérifie qu'un nom est une chaîne non vide et retire les espaces superflus.

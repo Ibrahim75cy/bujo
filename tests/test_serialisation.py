@@ -79,6 +79,23 @@ def test_donnees_invalides(jour: date, modification: dict[str, Any]) -> None:
         entree_depuis_dict(donnees)
 
 
+@pytest.mark.parametrize(
+    "modification",
+    [{"id": ""}, {"id": 42}, {"origine_id": 123}, {"origine_id": ""}],
+    ids=["id-vide", "id-entier", "origine-entier", "origine-vide"],
+)
+def test_identifiants_invalides(jour: date, modification: dict[str, Any]) -> None:
+    """Un identifiant ou une origine mal formés au rechargement lèvent BujoError.
+
+    Args:
+        jour: Jour de référence.
+        modification: Champ remplacé dans le dictionnaire d'une tâche.
+    """
+    donnees = Tache("Lire", date_log=jour).to_dict() | modification
+    with pytest.raises(BujoError, match="non vide"):
+        entree_depuis_dict(donnees)
+
+
 def test_champ_manquant(jour: date) -> None:
     """Un champ obligatoire absent lève BujoError."""
     donnees = _dict_note(jour)

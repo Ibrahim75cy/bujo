@@ -81,6 +81,18 @@ def test_etat_invalide(jour: date) -> None:
         Tache("Lire", date_log=jour, etat="A_FAIRE")  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("origine_id", [123, "", "   "])
+def test_origine_invalide(jour: date, origine_id: object) -> None:
+    """L'origine d'une tâche doit être None ou une chaîne non vide.
+
+    Args:
+        jour: Jour de référence.
+        origine_id: Origine invalide.
+    """
+    with pytest.raises(ValueError, match="origine_id"):
+        Tache("Lire", date_log=jour, origine_id=origine_id)  # type: ignore[arg-type]
+
+
 def test_nom_vide() -> None:
     """Une tâche sans nom est refusée."""
     with pytest.raises(NomVideError):
