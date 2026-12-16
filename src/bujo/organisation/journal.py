@@ -18,7 +18,7 @@ Exemple::
 
 import logging
 from collections.abc import Callable, Iterable
-from datetime import date, time
+from datetime import date, datetime, time
 
 from bujo.entrees.entree import Entree
 from bujo.entrees.etats import EtatTache
@@ -33,6 +33,7 @@ from bujo.exceptions import (
     EntreeIntrouvableError,
     MigrationFatigueError,
     MigrationInterditeError,
+    PasUneTacheError,
     TransitionInterditeError,
 )
 from bujo.organisation.collection import Collection
@@ -304,7 +305,7 @@ class Journal:
 
     def rechercher(
         self,
-        type: type[Entree] | None = None,
+        type_entree: type[Entree] | None = None,
         etat: EtatTache | None = None,
         signifiant: Signifiant | None = None,
         debut: date | None = None,
@@ -317,7 +318,7 @@ class Journal:
         les entrées sont retournées.
 
         Args:
-            type: Classe voulue (``Tache``, ``Evenement`` ou ``Note``).
+            type_entree: Classe voulue (``Tache``, ``Evenement`` ou ``Note``).
             etat: État voulu ; seules des tâches peuvent alors correspondre.
             signifiant: Signifiant que l'entrée doit porter.
             debut: Première date de log incluse.
@@ -330,13 +331,19 @@ class Journal:
 
         Raises:
             DateInvalideError: Si ``debut`` est après ``fin``.
+            TypeError: Si ``mot_cle`` n'est pas une chaîne.
         """
+        if mot_cle is not None and not isinstance(mot_cle, str):
+            logger.error("Recherche avec un mot-clé invalide : %r", mot_cle)
+            raise TypeError(
+                f"Le mot-clé doit être une chaîne, pas {type(mot_cle).__name__}."
+            )
         if debut is not None and fin is not None and debut > fin:
             logger.error("Recherche du %s au %s : période invalide", debut, fin)
             raise DateInvalideError(f"Le début ({debut}) est après la fin ({fin}).")
         criteres: list[Callable[[Entree], bool]] = []
-        if type is not None:
-            criteres.append(lambda e: isinstance(e, type))
+        if type_entree is not None:
+            criteres.append(lambda e: isinstance(e, type_entree))
         if etat is not None:
             criteres.append(lambda e: isinstance(e, Tache) and e.etat is etat)
         if signifiant is not None:
@@ -364,12 +371,12 @@ class Journal:
 
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
-            TypeError: Si l'entrée n'est pas une tâche.
+            PasUneTacheError: Si l'entrée n'est pas une tâche.
         """
         entree = self.trouver(entree_id)
         if not isinstance(entree, Tache):
             logger.error("L'entrée %s n'est pas une tâche", entree_id)
-            raise TypeError(f"L'entrée {entree_id} n'est pas une tâche.")
+            raise PasUneTacheError(f"L'entrée {entree_id} n'est pas une tâche.")
         return entree
 
     def terminer(self, entree_id: str) -> Tache:
@@ -383,7 +390,7 @@ class Journal:
 
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
-            TypeError: Si l'entrée n'est pas une tâche.
+            PasUneTacheError: Si l'entrée n'est pas une tâche.
             TransitionInterditeError: Si la tâche n'est pas à faire.
         """
         tache = self._tache(entree_id)
@@ -406,7 +413,7 @@ class Journal:
 
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
-            TypeError: Si l'entrée n'est pas une tâche.
+            PasUneTacheError: Si l'entrée n'est pas une tâche.
             TransitionInterditeError: Si la tâche n'est pas à faire.
         """
         tache = self._tache(entree_id)
@@ -446,10 +453,17 @@ class Journal:
     def taches_en_cours(self) -> list[Tache]:
         """Retourne les tâches encore à faire, de la plus ancienne à la plus récente.
 
+        Seules les tâches rangées dans la page d'un jour sont prises en compte :
+        les tâches du Future Log (rangées dans un mois, voir :meth:`rangement`)
+        ne sont pas « en cours » tant qu'elles n'ont pas été migrées vers un jour.
+
         Returns:
-            Les tâches à l'état ``A_FAIRE``, triées par date de log.
+            Les tâches à l'état ``A_FAIRE`` rangées dans un jour, triées par date de log.
         """
-        taches = [e for e in self._index.values() if isinstance(e, Tache)]
+        taches = [
+            e for e in self._index.values()
+            if isinstance(e, Tache) and not isinstance(self._emplacements[e.id], MonthlyLog)
+        ]
         return sorted(filtrer_a_faire(taches), key=lambda tache: tache.date_log)
 
     # ------------------------------------------------------------------ migration
@@ -489,7 +503,7 @@ class Journal:
 
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
-            TypeError: Si l'entrée n'est pas une tâche.
+            PasUneTacheError: Si l'entrée n'est pas une tâche.
         """
         chaine = [self._tache(entree_id)]
         while chaine[0].origine_id is not None:
@@ -512,7 +526,9 @@ class Journal:
 
         Args:
             entree_id: Identifiant de la tâche à migrer.
-            vers_date: Jour cible, strictement postérieur au jour de la tâche.
+            vers_date: Jour cible, strictement postérieur au jour de la tâche ;
+                pour une tâche rangée dans un mois (Future Log), tout jour à
+                partir du premier jour de ce mois est accepté.
 
         Returns:
             La nouvelle tâche.
@@ -520,16 +536,22 @@ class Journal:
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
             MigrationInterditeError: Si l'entrée est une note ou un événement.
-            DateInvalideError: Si ``vers_date`` n'est pas une date postérieure.
+            DateInvalideError: Si ``vers_date`` n'est pas une date ou est trop tôt.
             MigrationFatigueError: Si la tâche a déjà été migrée trop de fois.
             TransitionInterditeError: Si la tâche n'est pas à faire.
         """
         ancienne = self._tache_migrable(entree_id, "migrer")
-        if not isinstance(vers_date, date) or vers_date <= ancienne.date_log:
-            logger.error("Migration de %s vers %r refusée : date non postérieure au %s",
+        # Une tâche du Future Log est datée du 1er de son mois : elle peut être
+        # migrée vers n'importe quel jour du mois, y compris ce 1er.
+        depuis_un_mois = self.rangement(entree_id) == "mois"
+        if not isinstance(vers_date, date) or vers_date < ancienne.date_log or (
+            vers_date == ancienne.date_log and not depuis_un_mois
+        ):
+            logger.error("Migration de %s vers %r refusée : date trop tôt (tâche du %s)",
                          entree_id, vers_date, ancienne.date_log)
+            limite = "à partir du" if depuis_un_mois else "après le"
             raise DateInvalideError(
-                f"La migration doit aller vers un jour après le {ancienne.date_log} "
+                f"La migration doit aller vers un jour {limite} {ancienne.date_log} "
                 f"(reçu : {vers_date!r})."
             )
         try:
@@ -583,9 +605,16 @@ class Journal:
             Les nouvelles tâches créées.
 
         Raises:
-            DateInvalideError: Si ``vers`` n'est pas postérieur à ``de``.
+            DateInvalideError: Si ``de`` ou ``vers`` ne sont pas des dates, ou si
+                ``vers`` n'est pas postérieur à ``de``.
         """
-        if not isinstance(vers, date) or vers <= de:
+        for nom, valeur in (("de", de), ("vers", vers)):
+            if not isinstance(valeur, date) or isinstance(valeur, datetime):
+                logger.error("Migration de jour refusée : %s invalide (%r)", nom, valeur)
+                raise DateInvalideError(
+                    f"{nom} doit être une date (datetime.date), pas {valeur!r}."
+                )
+        if vers <= de:
             logger.error("Migration du %s vers %r refusée", de, vers)
             raise DateInvalideError(f"Le jour cible doit être après le {de} (reçu : {vers!r}).")
         nouvelles = self._migrer_plusieurs(self.daily_log(de).taches_a_faire(), vers)

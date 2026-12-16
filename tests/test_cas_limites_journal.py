@@ -24,20 +24,20 @@ def test_recherche_dans_un_journal_vide() -> None:
     journal = Journal()
     assert journal.rechercher() == []
     assert journal.rechercher(mot_cle="quoi que ce soit") == []
-    assert journal.rechercher(type=Tache, etat=EtatTache.A_FAIRE) == []
+    assert journal.rechercher(type_entree=Tache, etat=EtatTache.A_FAIRE) == []
 
 
 @pytest.mark.parametrize(
     "criteres",
     [
         {"mot_cle": "introuvable"},
-        {"type": Evenement},
+        {"type_entree": Evenement},
         {"etat": EtatTache.TERMINEE},
         {"signifiant": Signifiant.IDEE},
         {"debut": date(2027, 1, 1)},
         {"fin": date(2026, 12, 1)},
         {"debut": date(2026, 12, 15), "fin": date(2026, 12, 20)},
-        {"type": Note, "etat": EtatTache.A_FAIRE},
+        {"type_entree": Note, "etat": EtatTache.A_FAIRE},
     ],
     ids=["mot-cle", "type", "etat", "signifiant", "debut", "fin", "periode", "note-avec-etat"],
 )

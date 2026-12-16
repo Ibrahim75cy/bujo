@@ -35,6 +35,7 @@ from bujo.exceptions import (
     MigrationFatigueError,
     MigrationInterditeError,
     NomVideError,
+    PasUneTacheError,
     TransitionInterditeError,
 )
 from bujo.journalisation import configurer_logs, fermer_logs
@@ -85,6 +86,7 @@ __all__ = [
     "MigrationFatigueError",
     "MigrationInterditeError",
     "NomVideError",
+    "PasUneTacheError",
     "TransitionInterditeError",
     # Journalisation
     "configurer_logs",

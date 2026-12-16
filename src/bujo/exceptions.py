@@ -77,6 +77,15 @@ class MigrationInterditeError(BujoError):
     """Levée quand on tente de migrer ou planifier une entrée qui n'est pas une tâche."""
 
 
+class PasUneTacheError(BujoError, TypeError):
+    """Levée quand une opération réservée aux tâches vise une note ou un événement.
+
+    Exemple : terminer ou abandonner une note. L'exception hérite aussi de
+    ``TypeError`` : le code qui attrapait ``TypeError`` avant son ajout
+    continue de fonctionner.
+    """
+
+
 class MigrationFatigueError(BujoError):
     """Levée quand une tâche a déjà été migrée trop de fois (« fatigue de migration »).
 

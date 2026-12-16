@@ -1,7 +1,7 @@
 """Tests du Journal : ajout, cycle de vie, migration, fatigue et planification."""
 
 import logging
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 
@@ -17,6 +17,7 @@ from bujo.exceptions import (
     MigrationFatigueError,
     MigrationInterditeError,
     NomVideError,
+    PasUneTacheError,
     TransitionInterditeError,
 )
 from bujo.organisation.journal import Journal
@@ -216,15 +217,24 @@ def test_abandonner_tache_terminee(journal: Journal) -> None:
 
 @pytest.mark.parametrize("methode", ["terminer", "abandonner"])
 def test_cycle_de_vie_sur_une_note(journal: Journal, methode: str) -> None:
-    """Terminer ou abandonner une note lève TypeError.
+    """Terminer ou abandonner une note lève PasUneTacheError (donc aussi TypeError).
 
     Args:
         journal: Journal vide.
         methode: Nom de la méthode du Journal appelée.
     """
     note = journal.ajouter_note("Note", jour=LUNDI)
-    with pytest.raises(TypeError):
+    with pytest.raises(PasUneTacheError) as erreur:
         getattr(journal, methode)(note.id)
+    assert isinstance(erreur.value, TypeError)
+    assert isinstance(erreur.value, BujoError)
+
+
+def test_terminer_un_evenement(journal: Journal) -> None:
+    """Un événement ne se termine pas non plus : PasUneTacheError."""
+    evenement = journal.ajouter_evenement("Partiel", jour=LUNDI)
+    with pytest.raises(PasUneTacheError, match="n'est pas une tâche"):
+        journal.terminer(evenement.id)
 
 
 def test_terminer_inconnu(journal: Journal) -> None:
@@ -257,6 +267,16 @@ def test_taches_en_cours(journal: Journal) -> None:
     journal.ajouter_note("Pas une tâche", jour=MARDI)
     journal.terminer(terminee.id)
     assert journal.taches_en_cours() == [ancienne, recente]
+
+
+def test_taches_en_cours_sans_le_future_log(journal: Journal) -> None:
+    """Les tâches rangées dans un mois (Future Log) ne sont pas en cours."""
+    du_jour = journal.ajouter_tache("Du jour", jour=LUNDI)
+    future = Tache("Plus tard", date_log=date(2027, 3, 1))
+    journal.inserer(future, "mois")
+    assert journal.taches_en_cours() == [du_jour]
+    migree = journal.migrer(future.id, date(2027, 3, 1))
+    assert journal.taches_en_cours() == [du_jour, migree]
 
 
 # ---------------------------------------------------------------------- migration
@@ -323,10 +343,35 @@ def test_migrer_date_invalide(journal: Journal, vers: object) -> None:
         vers: Valeur de date cible invalide.
     """
     tache = journal.ajouter_tache("Tâche", jour=LUNDI)
-    with pytest.raises(DateInvalideError):
+    with pytest.raises(DateInvalideError, match="après le"):
         journal.migrer(tache.id, vers)  # type: ignore[arg-type]
     assert tache.etat is EtatTache.A_FAIRE
     assert len(journal) == 1
+
+
+@pytest.mark.parametrize("vers", [date(2027, 2, 1), date(2027, 2, 10)])
+def test_migrer_depuis_le_future_log(journal: Journal, vers: date) -> None:
+    """Une tâche rangée dans un mois peut être migrée vers le 1er de ce mois ou après.
+
+    Args:
+        journal: Journal vide.
+        vers: Jour cible, à partir du premier jour du mois.
+    """
+    tache = Tache("Renouveler le passeport", date_log=date(2027, 2, 1))
+    journal.inserer(tache, "mois")
+    nouvelle = journal.migrer(tache.id, vers)
+    assert nouvelle.date_log == vers
+    assert journal.rangement(nouvelle.id) == "jour"
+    assert tache.etat is EtatTache.MIGREE
+
+
+def test_migrer_depuis_le_future_log_avant_le_mois(journal: Journal) -> None:
+    """Une tâche du Future Log ne peut pas être migrée avant le 1er de son mois."""
+    tache = Tache("Renouveler le passeport", date_log=date(2027, 2, 1))
+    journal.inserer(tache, "mois")
+    with pytest.raises(DateInvalideError, match="à partir du"):
+        journal.migrer(tache.id, date(2027, 1, 31))
+    assert tache.etat is EtatTache.A_FAIRE
 
 
 def test_migrer_note_ou_evenement(journal: Journal) -> None:
@@ -382,7 +427,7 @@ def test_historique_maillon_supprime(journal: Journal) -> None:
 def test_historique_d_une_note(journal: Journal) -> None:
     """L'historique n'a de sens que pour une tâche."""
     note = journal.ajouter_note("Note", jour=LUNDI)
-    with pytest.raises(TypeError):
+    with pytest.raises(PasUneTacheError):
         journal.historique_migrations(note.id)
 
 
@@ -471,6 +516,31 @@ def test_migrer_jour_date_invalide(journal: Journal, vers: object) -> None:
     journal.ajouter_tache("T", jour=LUNDI)
     with pytest.raises(DateInvalideError):
         journal.migrer_jour(LUNDI, vers)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("de", "vers"),
+    [
+        ("2026-12-14", MARDI),
+        (None, MARDI),
+        (datetime(2026, 12, 14, 8, 0), MARDI),
+        (LUNDI, datetime(2026, 12, 15, 8, 0)),
+        (LUNDI, None),
+    ],
+    ids=["de-texte", "de-none", "de-datetime", "vers-datetime", "vers-none"],
+)
+def test_migrer_jour_types_invalides(journal: Journal, de: object, vers: object) -> None:
+    """Un ``de`` ou un ``vers`` qui n'est pas une date lève DateInvalideError.
+
+    Args:
+        journal: Journal vide.
+        de: Jour de départ, éventuellement invalide.
+        vers: Jour cible, éventuellement invalide.
+    """
+    tache = journal.ajouter_tache("T", jour=LUNDI)
+    with pytest.raises(DateInvalideError, match="doit être une date"):
+        journal.migrer_jour(de, vers)  # type: ignore[arg-type]
+    assert tache.etat is EtatTache.A_FAIRE
 
 
 def test_migrer_jour_laisse_les_taches_fatiguees() -> None:
@@ -655,7 +725,7 @@ def test_rechercher_sans_critere_trie_par_date(journal_rempli: Journal) -> None:
 
 def test_rechercher_par_type_etat_signifiant(journal_rempli: Journal) -> None:
     """Les critères de type, d'état et de signifiant filtrent correctement."""
-    assert noms(journal_rempli.rechercher(type=Evenement)) == ["Partiel de python"]
+    assert noms(journal_rempli.rechercher(type_entree=Evenement)) == ["Partiel de python"]
     assert noms(journal_rempli.rechercher(etat=EtatTache.TERMINEE)) == ["Courses"]
     assert noms(journal_rempli.rechercher(signifiant=Signifiant.IDEE)) == ["Idée"]
 
@@ -676,11 +746,31 @@ def test_rechercher_mot_cle_insensible_a_la_casse(journal_rempli: Journal) -> No
 
 def test_rechercher_criteres_combines(journal_rempli: Journal) -> None:
     """Plusieurs critères se combinent (ET logique)."""
-    assert noms(journal_rempli.rechercher(type=Tache, mot_cle="python")) == ["Réviser Python"]
-    assert journal_rempli.rechercher(type=Note, etat=EtatTache.A_FAIRE) == []
+    trouvees = journal_rempli.rechercher(type_entree=Tache, mot_cle="python")
+    assert noms(trouvees) == ["Réviser Python"]
+    assert journal_rempli.rechercher(type_entree=Note, etat=EtatTache.A_FAIRE) == []
 
 
 def test_rechercher_periode_invalide(journal: Journal) -> None:
     """Un début postérieur à la fin lève DateInvalideError."""
     with pytest.raises(DateInvalideError):
         journal.rechercher(debut=MARDI, fin=LUNDI)
+
+
+@pytest.mark.parametrize("mot_cle", [5, ["python"], b"python"])
+def test_rechercher_mot_cle_invalide(journal_rempli: Journal, mot_cle: object) -> None:
+    """Un mot-clé qui n'est pas une chaîne lève TypeError avec un message clair.
+
+    Args:
+        journal_rempli: Journal contenant quelques entrées.
+        mot_cle: Mot-clé invalide.
+    """
+    with pytest.raises(TypeError, match="mot-clé doit être une chaîne"):
+        journal_rempli.rechercher(mot_cle=mot_cle)  # type: ignore[arg-type]
+
+
+def test_rechercher_parametre_type_entree(journal_rempli: Journal) -> None:
+    """Le filtre par classe s'appelle ``type_entree`` (``type`` masquait le builtin)."""
+    assert noms(journal_rempli.rechercher(type_entree=Note)) == ["Idée"]
+    with pytest.raises(TypeError):
+        journal_rempli.rechercher(type=Note)  # type: ignore[call-arg]

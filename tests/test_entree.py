@@ -121,6 +121,28 @@ def test_signifiant_invalide(fabrique_entree: Fabrique) -> None:
         fabrique_entree("X").ajouter_signifiant("*")
 
 
+@pytest.mark.parametrize("entree_id", ["", "   ", 123])
+def test_identifiant_invalide_au_rechargement(entree_id: object) -> None:
+    """Un identifiant fourni doit être une chaîne non vide.
+
+    Args:
+        entree_id: Identifiant invalide.
+    """
+    with pytest.raises(ValueError, match="entree_id"):
+        EntreeFactice("X", entree_id=entree_id)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("signifiants", [["*"], [Signifiant.PRIORITE, "!"], [None]])
+def test_signifiant_invalide_au_constructeur(signifiants: list[object]) -> None:
+    """Le constructeur refuse lui aussi tout signifiant qui n'est pas un Signifiant.
+
+    Args:
+        signifiants: Signifiants initiaux, dont au moins un invalide.
+    """
+    with pytest.raises(TypeError, match="Signifiant"):
+        EntreeFactice("X", signifiants=signifiants)
+
+
 def test_signifiants_retournes_en_copie(fabrique_entree: Fabrique) -> None:
     """La propriété signifiants ne permet pas de modifier l'entrée."""
     entree = fabrique_entree("X")

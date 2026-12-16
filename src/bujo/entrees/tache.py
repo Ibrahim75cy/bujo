@@ -51,6 +51,8 @@ class Tache(Entree):
 
         Raises:
             TypeError: Si ``etat`` n'est pas un :class:`EtatTache`.
+            ValueError: Si ``entree_id`` ou ``origine_id`` sont fournis mais ne
+                sont pas des chaînes non vides.
         """
         if not isinstance(etat, EtatTache):
             raise TypeError("L'état d'une tâche doit être un membre de EtatTache.")
@@ -63,7 +65,10 @@ class Tache(Entree):
             date_creation=date_creation,
         )
         self._etat: EtatTache = etat
-        self._origine_id: str | None = origine_id
+        self._origine_id: str | None = (
+            self._valider_identifiant(origine_id, "origine_id")
+            if origine_id is not None else None
+        )
 
     @property
     def etat(self) -> EtatTache:
