@@ -9,6 +9,7 @@ from bujo.exceptions import (
     MigrationFatigueError,
     MigrationInterditeError,
     NomVideError,
+    PasUneTacheError,
     TransitionInterditeError,
 )
 
@@ -22,6 +23,7 @@ from bujo.exceptions import (
         TransitionInterditeError,
         MigrationInterditeError,
         MigrationFatigueError,
+        PasUneTacheError,
     ],
 )
 def test_toutes_heritent_de_bujoerror(classe: type) -> None:

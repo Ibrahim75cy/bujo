@@ -33,6 +33,7 @@ from bujo.exceptions import (
     EntreeIntrouvableError,
     MigrationFatigueError,
     MigrationInterditeError,
+    PasUneTacheError,
     TransitionInterditeError,
 )
 from bujo.organisation.collection import Collection
@@ -364,12 +365,12 @@ class Journal:
 
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
-            TypeError: Si l'entrée n'est pas une tâche.
+            PasUneTacheError: Si l'entrée n'est pas une tâche.
         """
         entree = self.trouver(entree_id)
         if not isinstance(entree, Tache):
             logger.error("L'entrée %s n'est pas une tâche", entree_id)
-            raise TypeError(f"L'entrée {entree_id} n'est pas une tâche.")
+            raise PasUneTacheError(f"L'entrée {entree_id} n'est pas une tâche.")
         return entree
 
     def terminer(self, entree_id: str) -> Tache:
@@ -383,7 +384,7 @@ class Journal:
 
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
-            TypeError: Si l'entrée n'est pas une tâche.
+            PasUneTacheError: Si l'entrée n'est pas une tâche.
             TransitionInterditeError: Si la tâche n'est pas à faire.
         """
         tache = self._tache(entree_id)
@@ -406,7 +407,7 @@ class Journal:
 
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
-            TypeError: Si l'entrée n'est pas une tâche.
+            PasUneTacheError: Si l'entrée n'est pas une tâche.
             TransitionInterditeError: Si la tâche n'est pas à faire.
         """
         tache = self._tache(entree_id)
@@ -489,7 +490,7 @@ class Journal:
 
         Raises:
             EntreeIntrouvableError: Si l'identifiant est inconnu.
-            TypeError: Si l'entrée n'est pas une tâche.
+            PasUneTacheError: Si l'entrée n'est pas une tâche.
         """
         chaine = [self._tache(entree_id)]
         while chaine[0].origine_id is not None:

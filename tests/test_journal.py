@@ -17,6 +17,7 @@ from bujo.exceptions import (
     MigrationFatigueError,
     MigrationInterditeError,
     NomVideError,
+    PasUneTacheError,
     TransitionInterditeError,
 )
 from bujo.organisation.journal import Journal
@@ -216,15 +217,24 @@ def test_abandonner_tache_terminee(journal: Journal) -> None:
 
 @pytest.mark.parametrize("methode", ["terminer", "abandonner"])
 def test_cycle_de_vie_sur_une_note(journal: Journal, methode: str) -> None:
-    """Terminer ou abandonner une note lève TypeError.
+    """Terminer ou abandonner une note lève PasUneTacheError (donc aussi TypeError).
 
     Args:
         journal: Journal vide.
         methode: Nom de la méthode du Journal appelée.
     """
     note = journal.ajouter_note("Note", jour=LUNDI)
-    with pytest.raises(TypeError):
+    with pytest.raises(PasUneTacheError) as erreur:
         getattr(journal, methode)(note.id)
+    assert isinstance(erreur.value, TypeError)
+    assert isinstance(erreur.value, BujoError)
+
+
+def test_terminer_un_evenement(journal: Journal) -> None:
+    """Un événement ne se termine pas non plus : PasUneTacheError."""
+    evenement = journal.ajouter_evenement("Partiel", jour=LUNDI)
+    with pytest.raises(PasUneTacheError, match="n'est pas une tâche"):
+        journal.terminer(evenement.id)
 
 
 def test_terminer_inconnu(journal: Journal) -> None:
@@ -382,7 +392,7 @@ def test_historique_maillon_supprime(journal: Journal) -> None:
 def test_historique_d_une_note(journal: Journal) -> None:
     """L'historique n'a de sens que pour une tâche."""
     note = journal.ajouter_note("Note", jour=LUNDI)
-    with pytest.raises(TypeError):
+    with pytest.raises(PasUneTacheError):
         journal.historique_migrations(note.id)
 
 
