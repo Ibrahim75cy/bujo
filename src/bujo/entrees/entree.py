@@ -63,7 +63,8 @@ class Entree(ABC):
         Raises:
             NomVideError: Si le nom est vide ou ne contient que des espaces.
             DateInvalideError: Si ``date_log`` n'est pas une date.
-            TypeError: Si le nom ou la description ne sont pas des chaînes.
+            TypeError: Si le nom ou la description ne sont pas des chaînes, ou
+                si un signifiant n'est pas un :class:`Signifiant`.
         """
         self._id: str = entree_id if entree_id is not None else str(uuid.uuid4())
         self._nom: str = self._valider_nom(nom)
@@ -75,7 +76,9 @@ class Entree(ABC):
             date_log if date_log is not None else date.today()
         )
         # Un ensemble (set) : un même signifiant ne peut pas être posé deux fois.
-        self._signifiants: set[Signifiant] = set(signifiants or ())
+        self._signifiants: set[Signifiant] = {
+            self._valider_signifiant(s) for s in (signifiants or ())
+        }
         logger.debug("Création de %s %r (id=%s)", type(self).__name__, self._nom, self._id)
 
     # ------------------------------------------------------------------ validation
@@ -117,6 +120,23 @@ class Entree(ABC):
         if not isinstance(description, str):
             raise TypeError("La description doit être une chaîne.")
         return description.strip()
+
+    @staticmethod
+    def _valider_signifiant(signifiant: Signifiant) -> Signifiant:
+        """Vérifie qu'une valeur est un membre de l'énumération :class:`Signifiant`.
+
+        Args:
+            signifiant: Signifiant proposé.
+
+        Returns:
+            Le signifiant validé.
+
+        Raises:
+            TypeError: Si la valeur n'est pas un :class:`Signifiant`.
+        """
+        if not isinstance(signifiant, Signifiant):
+            raise TypeError("Un signifiant doit être un membre de l'énumération Signifiant.")
+        return signifiant
 
     @staticmethod
     def _valider_date(valeur: date) -> date:
@@ -202,9 +222,7 @@ class Entree(ABC):
         Raises:
             TypeError: Si l'argument n'est pas un :class:`Signifiant`.
         """
-        if not isinstance(signifiant, Signifiant):
-            raise TypeError("Un signifiant doit être un membre de l'énumération Signifiant.")
-        self._signifiants.add(signifiant)
+        self._signifiants.add(self._valider_signifiant(signifiant))
 
     def retirer_signifiant(self, signifiant: Signifiant) -> None:
         """Retire un signifiant (sans effet s'il n'était pas posé).
